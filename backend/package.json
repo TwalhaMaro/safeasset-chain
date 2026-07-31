@@ -1,0 +1,38 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node ./src/server.js",
+    "build": "node ./scripts/build.js",
+    "lint": "eslint . --ext .js",
+    "test": "jest --runInBand",
+    "prisma:generate": "prisma generate",
+    "db:migrate": "set RUST_LOG=schema_engine=trace&& set PRISMA_SCHEMA_ENGINE_LOG=stdout&& prisma db push --skip-generate",
+    "db:seed": "prisma db seed",
+    "db:reset": "set RUST_LOG=schema_engine=trace&& set PRISMA_SCHEMA_ENGINE_LOG=stdout&& prisma db push --force-reset --skip-generate && prisma db seed",
+    "demo:reset": "node ./scripts/dbReset.js",
+    "demo:tamper": "node ./scripts/tamper-inspection.js"
+  },
+  "prisma": {
+    "seed": "node ./prisma/seed.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.15.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "zod": "^4.0.17"
+  },
+  "devDependencies": {
+    "eslint": "^9.33.0",
+    "jest": "^30.0.5",
+    "prisma": "^6.15.0",
+    "supertest": "^7.1.4"
+  }
+}

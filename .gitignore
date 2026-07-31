@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+Thumbs.db
+.env
+.env.local
+*.log
+backend/test.db
+backend/test.db-journal
+backend/prisma/dev.db
+backend/prisma/dev.db-journal
+frontend/dist/
+*.db
+*.db-journal

@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  fullName     String
+  email        String        @unique
+  passwordHash String
+  role         String
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  assets       Asset[]       @relation("AssetCreator")
+  inspections  Inspection[]  @relation("InspectionTechnician")
+  activityLogs ActivityLog[]
+
+  @@index([role])
+  @@index([active])
+}
+
+model Asset {
+  id               Int          @id @default(autoincrement())
+  assetCode        String       @unique
+  name             String
+  category         String
+  serialNumber     String?      @unique
+  manufacturer     String?
+  department       String?
+  location         String?
+  installationDate DateTime?
+  status           String
+  description      String?
+  createdById      Int
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  createdBy        User         @relation("AssetCreator", fields: [createdById], references: [id])
+  inspections      Inspection[]
+
+  @@index([assetCode])
+  @@index([category])
+  @@index([status])
+}
+
+model Inspection {
+  id                 Int       @id @default(autoincrement())
+  inspectionCode     String    @unique
+  assetId            Int
+  technicianId       Int
+  inspectionDate     DateTime
+  condition          String
+  actionTaken        String?
+  recommendations    String?
+  notes              String?
+  nextInspectionDate DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  asset              Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  technician         User      @relation("InspectionTechnician", fields: [technicianId], references: [id])
+
+  @@index([assetId])
+  @@index([technicianId])
+  @@index([inspectionDate])
+  @@index([condition])
+}
+
+model ActivityLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  action      String
+  entityType  String
+  entityId    String
+  description String
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([entityType])
+  @@index([createdAt])
+}
+
