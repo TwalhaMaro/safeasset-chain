@@ -5,6 +5,7 @@ const { validate } = require("../middleware/validate");
 const { asyncHandler } = require("../utils/asyncHandler");
 const { sendSuccess } = require("../utils/apiResponse");
 const { idParamSchema } = require("../validation/commonSchemas");
+const { blockchainTransactionSchema } = require("../validation/blockchainSchemas");
 const {
   assetPayloadSchema,
   assetUpdateSchema,
@@ -20,6 +21,11 @@ const {
   deleteAsset,
   getAssetInspectionHistory
 } = require("../services/assetService");
+const {
+  prepareAssetBlockchainProof,
+  confirmAssetBlockchainProof,
+  getAssetBlockchainStatus
+} = require("../services/assetBlockchainService");
 
 const router = Router();
 
@@ -47,6 +53,36 @@ router.get(
   validate(idParamSchema, "params"),
   asyncHandler(async (req, res) => {
     return sendSuccess(res, await getAssetById(req.params.id));
+  })
+);
+
+router.post(
+  "/:id/blockchain/prepare",
+  authorize("ADMIN"),
+  validate(idParamSchema, "params"),
+  asyncHandler(async (req, res) => {
+    return sendSuccess(res, await prepareAssetBlockchainProof(req.params.id));
+  })
+);
+
+router.post(
+  "/:id/blockchain/confirm",
+  authorize("ADMIN"),
+  validate(idParamSchema, "params"),
+  validate(blockchainTransactionSchema),
+  asyncHandler(async (req, res) => {
+    return sendSuccess(
+      res,
+      await confirmAssetBlockchainProof(req.params.id, req.body.transactionHash, req.user)
+    );
+  })
+);
+
+router.get(
+  "/:id/blockchain/status",
+  validate(idParamSchema, "params"),
+  asyncHandler(async (req, res) => {
+    return sendSuccess(res, await getAssetBlockchainStatus(req.params.id));
   })
 );
 
@@ -88,4 +124,3 @@ router.get(
 );
 
 module.exports = router;
-

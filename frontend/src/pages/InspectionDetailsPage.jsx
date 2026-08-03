@@ -1,13 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Printer } from "lucide-react";
-import { getInspection } from "@/api/inspections";
+import { getAsset } from "@/api/assets";
+import { getInspection, getInspectionVerification, retryInspectionBlockchainProof } from "@/api/inspections";
+import { ProofPanel } from "@/components/blockchain/ProofPanel";
+import { TransactionProgressModal } from "@/components/blockchain/TransactionProgressModal";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { getErrorMessage } from "@/lib/api";
+import { blockchainEnabled } from "@/lib/constants";
+import { anchorInspectionProof } from "@/lib/proofActions";
 import { formatDate, formatDateTime } from "@/lib/formatters";
+import { useToast } from "@/providers/ToastProvider";
 
 function DetailBlock({ label, value }) {
   return (
@@ -21,7 +28,19 @@ function DetailBlock({ label, value }) {
 export function InspectionDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [state, setState] = useState({ loading: true, error: "", inspection: null });
+  const toast = useToast();
+  const [state, setState] = useState({
+    loading: true,
+    error: "",
+    inspection: null,
+    verification: null
+  });
+  const [progress, setProgress] = useState({
+    open: false,
+    stepLabel: "",
+    transactionHash: "",
+    error: ""
+  });
 
   useEffect(() => {
     document.title = "Inspection details | SafeAsset";
@@ -32,16 +51,20 @@ export function InspectionDetailsPage() {
 
     async function load() {
       try {
-        const inspection = await getInspection(id);
+        const [inspection, verification] = await Promise.all([
+          getInspection(id),
+          getInspectionVerification(id).catch(() => null)
+        ]);
         if (!cancelled) {
-          setState({ loading: false, error: "", inspection });
+          setState({ loading: false, error: "", inspection, verification });
         }
       } catch (error) {
         if (!cancelled) {
           setState({
             loading: false,
             error: error.response?.data?.error?.message || "Unable to load this inspection.",
-            inspection: null
+            inspection: null,
+            verification: null
           });
         }
       }
@@ -74,6 +97,73 @@ export function InspectionDetailsPage() {
   }
 
   const { inspection } = state;
+
+  async function refreshInspection() {
+    const [inspectionPayload, verification] = await Promise.all([
+      getInspection(id),
+      getInspectionVerification(id).catch(() => null)
+    ]);
+    setState({
+      loading: false,
+      error: "",
+      inspection: inspectionPayload,
+      verification
+    });
+  }
+
+  async function handleRetryAnchoring() {
+    try {
+      if (blockchainEnabled) {
+        const asset = await getAsset(inspection.assetId);
+        if (asset.blockchain?.status !== "CONFIRMED") {
+          throw new Error("This asset must be anchored on Sepolia before its inspections can be recorded on-chain.");
+        }
+      }
+
+      setProgress({
+        open: true,
+        stepLabel: "Preparing the stored inspection proof for retry.",
+        transactionHash: "",
+        error: ""
+      });
+
+      const retryPayload = await retryInspectionBlockchainProof(id);
+      const result = await anchorInspectionProof(id, retryPayload.proof, (stepLabel) => {
+        setProgress((current) => ({
+          ...current,
+          stepLabel
+        }));
+      });
+
+      setProgress((current) => ({
+        ...current,
+        transactionHash: result.transactionHash,
+        stepLabel: "Sepolia proof confirmed successfully."
+      }));
+      await refreshInspection();
+      toast.success("Inspection proof anchored on Sepolia.");
+    } catch (error) {
+      const message = getErrorMessage(error, "Inspection proof could not be anchored on Sepolia.");
+      setProgress((current) => ({
+        ...current,
+        error: message
+      }));
+      toast.error(message);
+    }
+  }
+
+  async function handleVerify() {
+    try {
+      const verification = await getInspectionVerification(id);
+      setState((current) => ({
+        ...current,
+        verification
+      }));
+      toast.success("Inspection proof verification refreshed.");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Inspection verification could not be refreshed."));
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -116,6 +206,40 @@ export function InspectionDetailsPage() {
         <DetailBlock label="Recommendations" value={inspection.recommendations} />
         <DetailBlock label="Notes" value={inspection.notes} />
       </div>
+
+      <ProofPanel
+        title="Blockchain proof"
+        description="This proof compares the canonical inspection hash stored in SQLite with the proof recorded on the deployed SafeAssetRegistry contract."
+        proof={inspection.blockchain}
+        currentHash={state.verification?.currentRecordHash}
+        actions={
+          <>
+            <Button variant="secondary" onClick={handleVerify}>
+              Refresh verification
+            </Button>
+            {blockchainEnabled && inspection.blockchain.status !== "CONFIRMED" ? (
+              <Button onClick={handleRetryAnchoring}>Retry Sepolia anchoring</Button>
+            ) : null}
+          </>
+        }
+      />
+
+      <TransactionProgressModal
+        open={progress.open}
+        title="Sepolia inspection proof"
+        description="This resubmits the stored local proof to MetaMask and waits for independent backend verification of the mined transaction."
+        stepLabel={progress.stepLabel || "Waiting to begin."}
+        transactionHash={progress.transactionHash}
+        error={progress.error}
+        onClose={() =>
+          setProgress({
+            open: false,
+            stepLabel: "",
+            transactionHash: "",
+            error: ""
+          })
+        }
+      />
     </div>
   );
 }

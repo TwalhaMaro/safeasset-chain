@@ -5,6 +5,9 @@ process.env.NODE_ENV = "test";
 process.env.DATABASE_URL = `file:${path.join(__dirname, "..", "..", "test.db").replace(/\\/g, "/")}`;
 process.env.JWT_SECRET = "test-secret";
 process.env.CORS_ORIGIN = "http://localhost:5173";
+process.env.SEPOLIA_RPC_URL = "http://127.0.0.1:8545";
+process.env.CONTRACT_ADDRESS = "0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c";
+process.env.EXPECTED_CHAIN_ID = "11155111";
 
 const { ensureTestDatabase } = require("./helpers/testApp");
 ensureTestDatabase();
@@ -122,6 +125,7 @@ test("POST /api/inspections creates an inspection", async () => {
   expect(response.statusCode).toBe(201);
   expect(response.body.data.inspectionCode).toMatch(/^INSP-/);
   expect(response.body.data.condition).toBe("SAFE");
+  expect(response.body.data.blockchain.status).toBe("PENDING");
 });
 
 test("POST /api/inspections rejects unreasonably future dates", async () => {

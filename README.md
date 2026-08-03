@@ -1,95 +1,94 @@
 # SafeAsset Chain
 
-SafeAsset Chain Phase 1C is a complete centralized safety-management application designed for later comparison with a blockchain-integrated version. It combines a local React + Vite frontend, an Express backend, Prisma, and SQLite to manage equipment records, inspections, role-based access, public asset passports, and a controlled tampering demonstration.
+SafeAsset Chain is now in Phase 2B: the verified Phase 1 centralized application is preserved, while immutable asset and inspection proofs are anchored to the deployed `SafeAssetRegistry` contract on Sepolia. Full operational records still live in SQLite; the blockchain stores only proof hashes and minimal metadata.
 
 ## Project Overview
-- `frontend/`: React + Vite staff and public passport interface
-- `backend/`: Express API, Prisma schema, SQLite persistence, auth, and seed data
-- `docs/`: architecture, API, database, demo, comparison, and QA notes
-- root workspace: npm workspaces and shared verification scripts
+- `frontend/`: React + Vite staff UI, public passport, MetaMask integration, and proof display
+- `backend/`: Express API, Prisma schema, SQLite persistence, JWT auth, deterministic hashing, and Sepolia receipt verification
+- `blockchain/`: Solidity contract source, ABI, deployment guide, and manual test notes
+- `docs/`: architecture, API, environment, Phase 1 comparison, and Sepolia integration notes
 
-## Phase 1 Architecture
-- Frontend: React 18, Vite, React Router, React Hook Form, Zod, Recharts
-- Backend: Express 5, Prisma Client, JWT auth, role-based authorization
-- Database: local SQLite database managed through Prisma
-- Trust model: centralized institution-controlled database with no independent integrity verification
+## Phase 2B Architecture
+- React frontend manages user flows and requests MetaMask signatures
+- Express backend remains the system of record for complete asset and inspection payloads
+- SQLite stores full records plus local proof state, transaction metadata, and verification outcomes
+- Sepolia stores immutable proofs only through the deployed contract at `0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c`
+- Backend verification is read-only and never signs blockchain transactions
 
 See:
 - `docs/architecture.md`
 - `docs/api.md`
-- `docs/database.md`
-- `docs/phase-1-demo.md`
+- `docs/blockchain-integration.md`
+- `docs/environment.md`
+- `docs/sepolia-deployment.md`
 - `docs/phase-comparison.md`
 
 ## Installation
 1. Install workspace dependencies:
    - `npm install`
-2. Review backend environment values:
+2. Create local environment files from:
    - `backend/.env.example`
+   - `frontend/.env.example`
 
 ## Environment Setup
-The default backend environment file is `backend/.env` and should include:
+Backend:
 - `PORT=4000`
 - `DATABASE_URL="file:./dev.db"`
 - `JWT_SECRET="development-secret"`
 - `CORS_ORIGIN="http://localhost:5173,http://localhost:3000"`
+- `SEPOLIA_RPC_URL="https://your-read-only-sepolia-rpc"`
+- `CONTRACT_ADDRESS="0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c"`
+- `EXPECTED_CHAIN_ID=11155111`
 
-In non-production local development, the backend also accepts `localhost` and `127.0.0.1` fallback ports so the Vite demo remains usable if the default port is occupied.
+Frontend:
+- `VITE_API_BASE_URL="http://localhost:4000/api"`
+- `VITE_CONTRACT_ADDRESS="0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c"`
+- `VITE_CHAIN_ID=11155111`
+- `VITE_BLOCKCHAIN_ENABLED=true`
 
-## Database Migration
+Never store private keys in the repo, frontend, backend, or environment examples.
+
+## Database Migration And Seeding
 - `npm run db:migrate`
-
-## Seeding
 - `npm run db:seed`
 
 ## Running
-Start the backend:
-- `npm run dev:backend`
-
-Start the frontend:
-- `npm run dev:frontend`
-
-The root `npm run dev` command intentionally preserves the verified backend-only behavior.
+- Backend: `npm run dev:backend`
+- Frontend: `npm run dev:frontend`
 
 Default endpoints:
 - Backend API: `http://localhost:4000/api`
 - Frontend app: `http://localhost:5173`
 
-If Vite chooses a fallback local port, use the URL shown in the terminal output.
-
-## Testing And Verification
-- Run all tests: `npm run test`
-- Run all linting: `npm run lint`
-- Run production builds: `npm run build`
-- Run the workspace quality gate: `npm run verify`
-
 ## Demonstration Credentials
 - Administrator: `admin@safeasset.local` / `AdminPass123!`
 - Technician: `technician@safeasset.local` / `TechPass123!`
 
-## Tamper Demo Instructions
-Reset and reseed the local demo database:
-- `npm run demo:reset`
+Seeded wallet used for initial Sepolia smoke testing:
+- Owner wallet: `0x95BFD6441B0dE882C6AEf16B0bdd08983717C4c7`
+- Technician wallet: `0x95BFD6441B0dE882C6AEf16B0bdd08983717C4c7`
 
-Tamper with one inspection directly in the SQLite-backed database:
-- `npm run demo:tamper -- INSP-MED-004 SAFE`
+## Sepolia Deployment Used By The App
+- Network: Sepolia
+- Chain ID: `11155111`
+- Contract address: `0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c`
+- Deployment transaction: `0x84786097bc98c3a2dbb41eb96837a9c202bfb8271eaa37778cda5da7ff555d9d`
+- ABI: `blockchain/abi/SafeAssetRegistry.abi.json`
 
-This utility is educational and local-demo only. It is never exposed through the HTTP API or the application navigation.
-
-## Troubleshooting
-- If the frontend cannot reach the backend, confirm the backend is running on port `4000`.
-- If `5173` is busy, open the fallback Vite URL shown in the terminal.
-- If Prisma prompts for engine downloads or reset access, rerun the command with network access available.
-- Prisma currently warns that `package.json#prisma` should migrate to a Prisma config file before Prisma 7.
-- Dependency vulnerabilities reported by `npm install` should be handled in a separate maintenance pass rather than during the Phase 1 freeze.
+## Testing And Verification
+- Lint all workspaces: `npm run lint`
+- Run backend and frontend tests: `npm run test`
+- Build backend and frontend: `npm run build`
+- Run root verification: `npm run verify`
 
 ## Current Phase Status
-Phase 1C is the centralized version freeze:
-- local React frontend
-- Express backend
-- SQLite persistence
-- staff authentication and permissions
-- inspection history and public passports
-- centralized tampering demonstration for presentation use
+Implemented in this repository state:
+- preserved centralized Phase 1 asset and inspection workflows
+- deterministic local SHA-256 proof generation
+- MetaMask-driven Sepolia asset registration and inspection anchoring
+- backend receipt and event verification against the deployed contract
+- technician wallet storage and on-chain authorization status checks
 
-Phase 2 is planned to add an independent integrity layer. It is not implemented in this repository state.
+Still manual outside the repo:
+- MetaMask account selection and transaction approval
+- providing a working read-only Sepolia RPC URL in `backend/.env`

@@ -18,7 +18,8 @@ async function seedDemoData(prismaClient = prisma) {
       email: "admin@safeasset.local",
       passwordHash: adminPasswordHash,
       role: "ADMIN",
-      active: true
+      active: true,
+      walletAddress: "0x95BFD6441B0dE882C6AEf16B0bdd08983717C4c7"
     }
   });
 
@@ -28,7 +29,8 @@ async function seedDemoData(prismaClient = prisma) {
       email: "technician@safeasset.local",
       passwordHash: technicianPasswordHash,
       role: "TECHNICIAN",
-      active: true
+      active: true,
+      walletAddress: "0x95BFD6441B0dE882C6AEf16B0bdd08983717C4c7"
     }
   });
 

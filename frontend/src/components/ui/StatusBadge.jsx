@@ -8,6 +8,15 @@ const statusStyles = {
   UNSAFE: { icon: ShieldAlert, className: "bg-app-redSoft text-red-900 ring-red-200" },
   OVERDUE: { icon: Clock3, className: "bg-orange-100 text-orange-900 ring-orange-200" },
   DECOMMISSIONED: { icon: MinusCircle, className: "bg-slate-200 text-slate-700 ring-slate-300" },
+  NOT_ANCHORED: { icon: MinusCircle, className: "bg-slate-100 text-slate-700 ring-slate-200" },
+  PENDING: { icon: Clock3, className: "bg-amber-100 text-amber-900 ring-amber-200" },
+  SUBMITTED: { icon: Clock3, className: "bg-sky-100 text-sky-900 ring-sky-200" },
+  CONFIRMED: { icon: CheckCircle2, className: "bg-app-emeraldSoft text-emerald-900 ring-emerald-200" },
+  FAILED: { icon: ShieldAlert, className: "bg-app-redSoft text-red-900 ring-red-200" },
+  NOT_CHECKED: { icon: MinusCircle, className: "bg-slate-100 text-slate-700 ring-slate-200" },
+  VERIFIED: { icon: CheckCircle2, className: "bg-app-emeraldSoft text-emerald-900 ring-emerald-200" },
+  TAMPERED: { icon: ShieldAlert, className: "bg-app-redSoft text-red-900 ring-red-200" },
+  UNAVAILABLE: { icon: AlertTriangle, className: "bg-app-amberSoft text-amber-900 ring-amber-200" },
   ADMIN: { icon: null, className: "bg-sky-100 text-sky-900 ring-sky-200" },
   TECHNICIAN: { icon: null, className: "bg-slate-100 text-slate-700 ring-slate-200" }
 };

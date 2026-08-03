@@ -41,6 +41,8 @@ test("renders the public asset passport without authentication", async () => {
   );
 
   expect(await screen.findByText(/institutional asset passport/i)).toBeInTheDocument();
-  expect(screen.getAllByText(/information retrieved from the institution's equipment-management database/i).length).toBeGreaterThan(0);
+  expect(
+    screen.getAllByText(/operational records remain in the institution's equipment-management database/i).length
+  ).toBeGreaterThan(0);
   expect(screen.getByText("Fire Extinguisher")).toBeInTheDocument();
 });

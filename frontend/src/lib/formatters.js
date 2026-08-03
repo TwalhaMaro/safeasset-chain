@@ -60,3 +60,19 @@ export function initials(name = "") {
 export function formatCount(value) {
   return new Intl.NumberFormat("en-GB").format(Number(value || 0));
 }
+
+export function formatAddress(value) {
+  if (!value) {
+    return "Not recorded";
+  }
+
+  return `${value.slice(0, 6)}...${value.slice(-4)}`;
+}
+
+export function formatHash(value) {
+  if (!value) {
+    return "Not recorded";
+  }
+
+  return `${value.slice(0, 10)}...${value.slice(-8)}`;
+}

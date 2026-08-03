@@ -27,3 +27,15 @@ export async function deleteAsset(id) {
 export async function getAssetInspections(id, params) {
   return unwrap(await api.get(`/assets/${id}/inspections`, { params }));
 }
+
+export async function prepareAssetBlockchainProof(id) {
+  return unwrap(await api.post(`/assets/${id}/blockchain/prepare`));
+}
+
+export async function confirmAssetBlockchainProof(id, payload) {
+  return unwrap(await api.post(`/assets/${id}/blockchain/confirm`, payload));
+}
+
+export async function getAssetBlockchainStatus(id) {
+  return unwrap(await api.get(`/assets/${id}/blockchain/status`));
+}

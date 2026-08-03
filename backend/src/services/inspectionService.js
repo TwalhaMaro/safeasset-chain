@@ -4,6 +4,8 @@ const { parsePagination, buildPagination } = require("../utils/pagination");
 const { determineStatusFromInspection } = require("../utils/assetStatus");
 const { generateUniqueInspectionCode } = require("../utils/codeGenerators");
 const { serializeInspection } = require("../utils/serializers");
+const { prepareInspectionProof } = require("../utils/proofHashing");
+const { env } = require("../config/env");
 
 async function listInspections(filters) {
   const { page, pageSize, skip } = parsePagination(filters);
@@ -116,17 +118,26 @@ async function createInspection(payload, user) {
   );
 
   const createdInspection = await prisma.$transaction(async (tx) => {
+    const draftInspection = {
+      inspectionCode,
+      assetId: payload.assetId,
+      technicianId: user.id,
+      assetCodeSnapshot: asset.assetCode,
+      inspectionDate: payload.inspectionDate,
+      condition: payload.condition,
+      actionTaken: payload.actionTaken || null,
+      recommendations: payload.recommendations || null,
+      notes: payload.notes || null,
+      nextInspectionDate: payload.nextInspectionDate || null
+    };
+    const proof = prepareInspectionProof(draftInspection, asset.assetCode);
     const inspection = await tx.inspection.create({
       data: {
-        inspectionCode,
-        assetId: payload.assetId,
-        technicianId: user.id,
-        inspectionDate: payload.inspectionDate,
-        condition: payload.condition,
-        actionTaken: payload.actionTaken || null,
-        recommendations: payload.recommendations || null,
-        notes: payload.notes || null,
-        nextInspectionDate: payload.nextInspectionDate || null
+        ...draftInspection,
+        canonicalVersion: proof.canonicalVersion,
+        recordHash: proof.recordHash,
+        blockchainStatus: env.blockchainEnabled ? "PENDING" : "NOT_ANCHORED",
+        verificationStatus: "NOT_CHECKED"
       }
     });
 

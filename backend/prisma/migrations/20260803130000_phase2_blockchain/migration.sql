@@ -1,0 +1,33 @@
+ALTER TABLE "User" ADD COLUMN "walletAddress" TEXT;
+CREATE INDEX "User_walletAddress_idx" ON "User"("walletAddress");
+
+ALTER TABLE "Asset" ADD COLUMN "canonicalVersion" TEXT;
+ALTER TABLE "Asset" ADD COLUMN "metadataHash" TEXT;
+ALTER TABLE "Asset" ADD COLUMN "blockchainStatus" TEXT NOT NULL DEFAULT 'NOT_ANCHORED';
+ALTER TABLE "Asset" ADD COLUMN "transactionHash" TEXT;
+ALTER TABLE "Asset" ADD COLUMN "blockNumber" INTEGER;
+ALTER TABLE "Asset" ADD COLUMN "chainId" INTEGER;
+ALTER TABLE "Asset" ADD COLUMN "contractAddress" TEXT;
+ALTER TABLE "Asset" ADD COLUMN "walletAddress" TEXT;
+ALTER TABLE "Asset" ADD COLUMN "blockchainRecordedAt" DATETIME;
+ALTER TABLE "Asset" ADD COLUMN "verificationStatus" TEXT NOT NULL DEFAULT 'NOT_CHECKED';
+ALTER TABLE "Asset" ADD COLUMN "verificationCheckedAt" DATETIME;
+ALTER TABLE "Asset" ADD COLUMN "blockchainError" TEXT;
+CREATE INDEX "Asset_blockchainStatus_idx" ON "Asset"("blockchainStatus");
+CREATE INDEX "Asset_verificationStatus_idx" ON "Asset"("verificationStatus");
+
+ALTER TABLE "Inspection" ADD COLUMN "assetCodeSnapshot" TEXT;
+ALTER TABLE "Inspection" ADD COLUMN "canonicalVersion" TEXT;
+ALTER TABLE "Inspection" ADD COLUMN "recordHash" TEXT;
+ALTER TABLE "Inspection" ADD COLUMN "blockchainStatus" TEXT NOT NULL DEFAULT 'NOT_ANCHORED';
+ALTER TABLE "Inspection" ADD COLUMN "transactionHash" TEXT;
+ALTER TABLE "Inspection" ADD COLUMN "blockNumber" INTEGER;
+ALTER TABLE "Inspection" ADD COLUMN "chainId" INTEGER;
+ALTER TABLE "Inspection" ADD COLUMN "contractAddress" TEXT;
+ALTER TABLE "Inspection" ADD COLUMN "walletAddress" TEXT;
+ALTER TABLE "Inspection" ADD COLUMN "blockchainRecordedAt" DATETIME;
+ALTER TABLE "Inspection" ADD COLUMN "verificationStatus" TEXT NOT NULL DEFAULT 'NOT_CHECKED';
+ALTER TABLE "Inspection" ADD COLUMN "verificationCheckedAt" DATETIME;
+ALTER TABLE "Inspection" ADD COLUMN "blockchainError" TEXT;
+CREATE INDEX "Inspection_blockchainStatus_idx" ON "Inspection"("blockchainStatus");
+CREATE INDEX "Inspection_verificationStatus_idx" ON "Inspection"("verificationStatus");

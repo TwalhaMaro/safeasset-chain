@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ExternalLink, FilePenLine, Printer, ShieldCheck } from "lucide-react";
-import { getAsset, getAssetInspections } from "@/api/assets";
+import { getAsset, getAssetBlockchainStatus, getAssetInspections } from "@/api/assets";
+import { ProofPanel } from "@/components/blockchain/ProofPanel";
+import { TransactionProgressModal } from "@/components/blockchain/TransactionProgressModal";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -11,10 +13,13 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { QRCodeCard } from "@/components/ui/QRCodeCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Timeline } from "@/components/ui/Timeline";
+import { getErrorMessage } from "@/lib/api";
+import { anchorAssetProof } from "@/lib/proofActions";
 import { formatDate } from "@/lib/formatters";
 import { isUpcomingInspection } from "@/lib/insights";
-import { roles } from "@/lib/constants";
+import { blockchainEnabled, roles } from "@/lib/constants";
 import { useAuth } from "@/providers/AuthProvider";
+import { useToast } from "@/providers/ToastProvider";
 
 function DetailItem({ label, value }) {
   return (
@@ -29,33 +34,53 @@ export function AssetDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const toast = useToast();
   const [state, setState] = useState({
     loading: true,
     error: "",
     asset: null,
-    inspections: []
+    inspections: [],
+    blockchainStatus: null
+  });
+  const [progress, setProgress] = useState({
+    open: false,
+    stepLabel: "",
+    transactionHash: "",
+    error: ""
   });
 
   useEffect(() => {
     document.title = "Asset passport | SafeAsset";
   }, []);
 
+  const loadAssetDetails = useCallback(async () => {
+    const [asset, inspectionPayload, blockchainStatus] = await Promise.all([
+      getAsset(id),
+      getAssetInspections(id, { page: 1, pageSize: 20 }),
+      getAssetBlockchainStatus(id).catch(() => null)
+    ]);
+
+    return {
+      asset,
+      inspectionPayload,
+      blockchainStatus
+    };
+  }, [id]);
+
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
       try {
-        const [asset, inspectionPayload] = await Promise.all([
-          getAsset(id),
-          getAssetInspections(id, { page: 1, pageSize: 20 })
-        ]);
+        const { asset, inspectionPayload, blockchainStatus } = await loadAssetDetails();
 
         if (!cancelled) {
           setState({
             loading: false,
             error: "",
             asset,
-            inspections: inspectionPayload.items
+            inspections: inspectionPayload.items,
+            blockchainStatus
           });
         }
       } catch (error) {
@@ -64,7 +89,8 @@ export function AssetDetailsPage() {
             loading: false,
             error: error.response?.data?.error?.message || "Unable to load this asset.",
             asset: null,
-            inspections: []
+            inspections: [],
+            blockchainStatus: null
           });
         }
       }
@@ -74,7 +100,7 @@ export function AssetDetailsPage() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [loadAssetDetails]);
 
   const upcomingInspection = useMemo(() => {
     const candidate = state.inspections.find((inspection) =>
@@ -104,6 +130,46 @@ export function AssetDetailsPage() {
   }
 
   const { asset } = state;
+
+  async function handleAnchorAsset() {
+    try {
+      setProgress({
+        open: true,
+        stepLabel: "Preparing local proof data.",
+        transactionHash: "",
+        error: ""
+      });
+
+      const result = await anchorAssetProof(id, (stepLabel) => {
+        setProgress((current) => ({
+          ...current,
+          stepLabel
+        }));
+      });
+
+      setProgress((current) => ({
+        ...current,
+        transactionHash: result.transactionHash,
+        stepLabel: "Sepolia proof confirmed successfully."
+      }));
+
+      const { asset: refreshedAsset, inspectionPayload, blockchainStatus } = await loadAssetDetails();
+      setState({
+        loading: false,
+        error: "",
+        asset: refreshedAsset,
+        inspections: inspectionPayload.items,
+        blockchainStatus
+      });
+      toast.success("Asset proof anchored on Sepolia.");
+    } catch (error) {
+      setProgress((current) => ({
+        ...current,
+        error: getErrorMessage(error, "Asset proof could not be anchored on Sepolia.")
+      }));
+      toast.error(getErrorMessage(error, "Asset proof could not be anchored on Sepolia."));
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -160,6 +226,18 @@ export function AssetDetailsPage() {
             <DetailItem label="Serial number" value={asset.serialNumber} />
             <DetailItem label="Installation date" value={formatDate(asset.installationDate)} />
           </div>
+
+          <ProofPanel
+            title="Blockchain proof"
+            description="The full asset record remains in SQLite. This section shows the Sepolia proof status for the current asset metadata snapshot."
+            proof={asset.blockchain}
+            currentHash={state.blockchainStatus?.local?.currentMetadataHash}
+            actions={
+              user.role === roles.ADMIN && blockchainEnabled && asset.blockchain.status !== "CONFIRMED" ? (
+                <Button onClick={handleAnchorAsset}>Anchor asset on Sepolia</Button>
+              ) : null
+            }
+          />
 
           <div className="panel p-6">
             <h2 className="text-xl font-semibold text-app-ink">Description</h2>
@@ -218,6 +296,23 @@ export function AssetDetailsPage() {
           </div>
         </aside>
       </div>
+
+      <TransactionProgressModal
+        open={progress.open}
+        title="Sepolia asset proof"
+        description="This workflow prepares the local metadata hash, requests a MetaMask signature, and then verifies the confirmed receipt through the backend."
+        stepLabel={progress.stepLabel || "Waiting to begin."}
+        transactionHash={progress.transactionHash}
+        error={progress.error}
+        onClose={() =>
+          setProgress({
+            open: false,
+            stepLabel: "",
+            transactionHash: "",
+            error: ""
+          })
+        }
+      />
     </div>
   );
 }

@@ -6,16 +6,26 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "src")
+      "@": path.resolve(__dirname, "src"),
+      "@blockchain": path.resolve(__dirname, "../blockchain")
     }
   },
   server: {
-    port: 5173
+    port: 5173,
+    fs: {
+      allow: [path.resolve(__dirname, "..")]
+    }
   },
   test: {
     globals: true,
     environment: "jsdom",
     setupFiles: "./src/test/setup.js",
-    css: true
+    css: true,
+    pool: "forks",
+    poolOptions: {
+      forks: {
+        singleFork: true
+      }
+    }
   }
 });

@@ -5,16 +5,6 @@
     "type": "constructor"
   },
   {
-    "inputs": [],
-    "name": "OnlyAuthorizedTechnician",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "OnlyOwner",
-    "type": "error"
-  },
-  {
     "inputs": [
       {
         "internalType": "string",
@@ -61,6 +51,16 @@
       }
     ],
     "name": "InspectionAlreadyRecorded",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "OnlyAuthorizedTechnician",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "OnlyOwner",
     "type": "error"
   },
   {

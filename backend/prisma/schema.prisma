@@ -14,6 +14,7 @@ model User {
   passwordHash String
   role         String
   active       Boolean       @default(true)
+  walletAddress String?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   assets       Asset[]       @relation("AssetCreator")
@@ -22,6 +23,7 @@ model User {
 
   @@index([role])
   @@index([active])
+  @@index([walletAddress])
 }
 
 model Asset {
@@ -37,6 +39,18 @@ model Asset {
   status           String
   description      String?
   createdById      Int
+  canonicalVersion String?
+  metadataHash     String?
+  blockchainStatus String       @default("NOT_ANCHORED")
+  transactionHash  String?
+  blockNumber      Int?
+  chainId          Int?
+  contractAddress  String?
+  walletAddress    String?
+  blockchainRecordedAt DateTime?
+  verificationStatus   String   @default("NOT_CHECKED")
+  verificationCheckedAt DateTime?
+  blockchainError      String?
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
   createdBy        User         @relation("AssetCreator", fields: [createdById], references: [id])
@@ -45,6 +59,8 @@ model Asset {
   @@index([assetCode])
   @@index([category])
   @@index([status])
+  @@index([blockchainStatus])
+  @@index([verificationStatus])
 }
 
 model Inspection {
@@ -52,12 +68,25 @@ model Inspection {
   inspectionCode     String    @unique
   assetId            Int
   technicianId       Int
+  assetCodeSnapshot  String?
   inspectionDate     DateTime
   condition          String
   actionTaken        String?
   recommendations    String?
   notes              String?
   nextInspectionDate DateTime?
+  canonicalVersion   String?
+  recordHash         String?
+  blockchainStatus   String    @default("NOT_ANCHORED")
+  transactionHash    String?
+  blockNumber        Int?
+  chainId            Int?
+  contractAddress    String?
+  walletAddress      String?
+  blockchainRecordedAt DateTime?
+  verificationStatus   String  @default("NOT_CHECKED")
+  verificationCheckedAt DateTime?
+  blockchainError      String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   asset              Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
@@ -67,6 +96,8 @@ model Inspection {
   @@index([technicianId])
   @@index([inspectionDate])
   @@index([condition])
+  @@index([blockchainStatus])
+  @@index([verificationStatus])
 }
 
 model ActivityLog {
@@ -83,4 +114,3 @@ model ActivityLog {
   @@index([entityType])
   @@index([createdAt])
 }
-

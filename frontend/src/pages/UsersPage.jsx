@@ -3,7 +3,14 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
-import { createUser, listUsers, updateUserStatus } from "@/api/users";
+import {
+  createUser,
+  getUserWalletStatus,
+  listUsers,
+  updateUserStatus,
+  updateUserWallet
+} from "@/api/users";
+import { TransactionProgressModal } from "@/components/blockchain/TransactionProgressModal";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DataTable } from "@/components/ui/DataTable";
@@ -14,8 +21,13 @@ import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import {
+  authorizeTechnicianOnChain,
+  revokeTechnicianOnChain
+} from "@/lib/blockchain";
 import { getErrorMessage } from "@/lib/api";
-import { formatDateTime } from "@/lib/formatters";
+import { blockchainEnabled } from "@/lib/constants";
+import { formatAddress, formatDateTime } from "@/lib/formatters";
 import { roles } from "@/lib/constants";
 import { useToast } from "@/providers/ToastProvider";
 
@@ -25,6 +37,12 @@ const schema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters."),
   role: z.enum([roles.ADMIN, roles.TECHNICIAN]),
   active: z.enum(["true", "false"])
+});
+
+const walletSchema = z.object({
+  walletAddress: z
+    .string()
+    .regex(/^0x[a-fA-F0-9]{40}$/, "Enter a valid Ethereum wallet address.")
 });
 
 export function UsersPage() {
@@ -37,6 +55,13 @@ export function UsersPage() {
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [toggleUser, setToggleUser] = useState(null);
+  const [walletUser, setWalletUser] = useState(null);
+  const [progress, setProgress] = useState({
+    open: false,
+    stepLabel: "",
+    transactionHash: "",
+    error: ""
+  });
   const {
     register,
     handleSubmit,
@@ -52,12 +77,49 @@ export function UsersPage() {
       active: "true"
     }
   });
+  const {
+    register: registerWallet,
+    handleSubmit: handleWalletSubmit,
+    reset: resetWalletForm,
+    formState: { errors: walletErrors, isSubmitting: isSubmittingWallet }
+  } = useForm({
+    resolver: zodResolver(walletSchema),
+    defaultValues: {
+      walletAddress: ""
+    }
+  });
 
   const loadUsers = useCallback(async () => {
     setState((current) => ({ ...current, isLoading: true, error: "" }));
     try {
       const data = await listUsers({ page, pageSize: 10 });
-      setState({ isLoading: false, error: "", data });
+      const walletStatuses = await Promise.all(
+        data.items.map(async (user) => {
+          try {
+            return await getUserWalletStatus(user.id);
+          } catch {
+            return {
+              enabled: blockchainEnabled,
+              user,
+              ownerWallet: null,
+              onChainAuthorized: false,
+              matchesOwnerWallet: false
+            };
+          }
+        })
+      );
+      const statusMap = new Map(walletStatuses.map((status) => [status.user.id, status]));
+      setState({
+        isLoading: false,
+        error: "",
+        data: {
+          ...data,
+          items: data.items.map((user) => ({
+            ...user,
+            walletStatus: statusMap.get(user.id)
+          }))
+        }
+      });
     } catch (error) {
       setState((current) => ({
         ...current,
@@ -103,6 +165,76 @@ export function UsersPage() {
     }
   }
 
+  async function onWalletSubmit(values) {
+    if (!walletUser) {
+      return;
+    }
+
+    try {
+      await updateUserWallet(walletUser.id, {
+        walletAddress: values.walletAddress
+      });
+      success("Wallet address saved.");
+      setWalletUser(null);
+      resetWalletForm();
+      await loadUsers();
+    } catch (error) {
+      showError(getErrorMessage(error, "Wallet address could not be saved."));
+    }
+  }
+
+  async function handleOnChainAuthorization(user, mode) {
+    if (!user.walletAddress) {
+      showError("Save a wallet address before requesting on-chain authorization.");
+      return;
+    }
+
+    try {
+      setProgress({
+        open: true,
+        stepLabel:
+          mode === "authorize"
+            ? "Requesting technician authorization in MetaMask."
+            : "Requesting technician revocation in MetaMask.",
+        transactionHash: "",
+        error: ""
+      });
+
+      const transaction =
+        mode === "authorize"
+          ? await authorizeTechnicianOnChain(user.walletAddress)
+          : await revokeTechnicianOnChain(user.walletAddress);
+
+      setProgress((current) => ({
+        ...current,
+        stepLabel: "Waiting for Sepolia confirmation.",
+        transactionHash: transaction.hash
+      }));
+
+      await transaction.wait();
+      setProgress((current) => ({
+        ...current,
+        stepLabel:
+          mode === "authorize"
+            ? "Technician authorization confirmed on Sepolia."
+            : "Technician revocation confirmed on Sepolia."
+      }));
+
+      success(
+        mode === "authorize"
+          ? "Technician authorized on Sepolia."
+          : "Technician revoked on Sepolia."
+      );
+      await loadUsers();
+    } catch (error) {
+      setProgress((current) => ({
+        ...current,
+        error: getErrorMessage(error, "The Sepolia wallet action could not be completed.")
+      }));
+      showError(getErrorMessage(error, "The Sepolia wallet action could not be completed."));
+    }
+  }
+
   const columns = [
     {
       key: "fullName",
@@ -133,6 +265,29 @@ export function UsersPage() {
       )
     },
     {
+      key: "walletAddress",
+      header: "Wallet",
+      render: (row) => (
+        <div>
+          <p className="font-semibold text-app-ink">
+            {row.walletAddress ? formatAddress(row.walletAddress) : "Not saved"}
+          </p>
+          <p className="mt-1 text-xs text-app-muted">
+            {row.walletStatus?.matchesOwnerWallet ? "Matches contract owner wallet" : "Local public wallet"}
+          </p>
+        </div>
+      )
+    },
+    {
+      key: "walletStatus",
+      header: "On-chain",
+      render: (row) => (
+        <StatusBadge
+          status={row.walletStatus?.onChainAuthorized ? "CONFIRMED" : "NOT_ANCHORED"}
+        />
+      )
+    },
+    {
       key: "createdAt",
       header: "Created",
       render: (row) => formatDateTime(row.createdAt)
@@ -141,13 +296,41 @@ export function UsersPage() {
       key: "actions",
       header: "Actions",
       render: (row) => (
-        <Button
-          variant="secondary"
-          className="min-h-9 px-3"
-          onClick={() => setToggleUser(row)}
-        >
-          {row.active ? "Deactivate" : "Activate"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            className="min-h-9 px-3"
+            onClick={() => setToggleUser(row)}
+          >
+            {row.active ? "Deactivate" : "Activate"}
+          </Button>
+          <Button
+            variant="secondary"
+            className="min-h-9 px-3"
+            onClick={() => {
+              setWalletUser(row);
+              resetWalletForm({
+                walletAddress: row.walletAddress || ""
+              });
+            }}
+          >
+            Save wallet
+          </Button>
+          {blockchainEnabled && row.walletAddress ? (
+            <Button
+              variant={row.walletStatus?.onChainAuthorized ? "danger" : "primary"}
+              className="min-h-9 px-3"
+              onClick={() =>
+                handleOnChainAuthorization(
+                  row,
+                  row.walletStatus?.onChainAuthorized ? "revoke" : "authorize"
+                )
+              }
+            >
+              {row.walletStatus?.onChainAuthorized ? "Revoke on chain" : "Authorize on chain"}
+            </Button>
+          ) : null}
+        </div>
       )
     }
   ];
@@ -229,6 +412,28 @@ export function UsersPage() {
         </form>
       </Modal>
 
+      <Modal
+        open={Boolean(walletUser)}
+        title={walletUser ? `Save wallet for ${walletUser.fullName}` : "Save wallet"}
+        description="Store the technician or administrator public wallet address locally. The private key must remain in MetaMask only."
+        onClose={() => setWalletUser(null)}
+      >
+        <form className="grid gap-4" onSubmit={handleWalletSubmit(onWalletSubmit)}>
+          <Field label="Wallet address" htmlFor="user-wallet-address" error={walletErrors.walletAddress?.message}>
+            <Input id="user-wallet-address" {...registerWallet("walletAddress")} />
+          </Field>
+
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="ghost" onClick={() => setWalletUser(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={isSubmittingWallet}>
+              Save wallet
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
       <ConfirmDialog
         open={Boolean(toggleUser)}
         title={toggleUser?.active ? "Deactivate user?" : "Activate user?"}
@@ -241,6 +446,23 @@ export function UsersPage() {
         confirmVariant={toggleUser?.active ? "danger" : "primary"}
         onConfirm={handleToggle}
         onClose={() => setToggleUser(null)}
+      />
+
+      <TransactionProgressModal
+        open={progress.open}
+        title="Sepolia wallet action"
+        description="MetaMask signs the authorization transaction, then Sepolia confirms the state change for the selected wallet."
+        stepLabel={progress.stepLabel || "Waiting to begin."}
+        transactionHash={progress.transactionHash}
+        error={progress.error}
+        onClose={() =>
+          setProgress({
+            open: false,
+            stepLabel: "",
+            transactionHash: "",
+            error: ""
+          })
+        }
       />
     </div>
   );

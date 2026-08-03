@@ -15,8 +15,9 @@ import {
 } from "lucide-react";
 import { navItems, publicSystemNotice } from "@/lib/constants";
 import { cn } from "@/lib/cn";
-import { initials } from "@/lib/formatters";
+import { formatAddress, initials } from "@/lib/formatters";
 import { useAuth } from "@/providers/AuthProvider";
+import { useBlockchain } from "@/providers/BlockchainProvider";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 
@@ -103,6 +104,7 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const { user, logout } = useAuth();
+  const wallet = useBlockchain();
   const location = useLocation();
   const matches = useMatches();
   const pageName =
@@ -242,10 +244,26 @@ export function AppShell() {
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.16em] text-app-emerald">
-                  Centralized safety system
+                  Central records with Sepolia proof
                 </p>
                 <p className="mt-1 text-sm text-app-muted">{publicSystemNotice}</p>
               </div>
+
+              {wallet.enabled ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge
+                    status={wallet.isCorrectNetwork ? "CONFIRMED" : "PENDING"}
+                    className="bg-white"
+                  />
+                  <Button
+                    variant="secondary"
+                    isLoading={wallet.isConnecting}
+                    onClick={wallet.connectWallet}
+                  >
+                    {wallet.account ? formatAddress(wallet.account) : "Connect Wallet"}
+                  </Button>
+                </div>
+              ) : null}
 
               {breadcrumbs.length ? (
                 <nav

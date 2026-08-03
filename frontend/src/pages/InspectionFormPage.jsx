@@ -5,6 +5,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createInspection } from "@/api/inspections";
 import { getAsset } from "@/api/assets";
+import { TransactionProgressModal } from "@/components/blockchain/TransactionProgressModal";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -12,8 +13,11 @@ import { Input, Select, Textarea } from "@/components/ui/Field";
 import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { getErrorMessage } from "@/lib/api";
+import { blockchainEnabled } from "@/lib/constants";
 import { formatDateInputValue } from "@/lib/formatters";
 import { inspectionConditions } from "@/lib/constants";
+import { anchorInspectionProof } from "@/lib/proofActions";
 import { useToast } from "@/providers/ToastProvider";
 
 const inspectionSchema = z
@@ -44,6 +48,12 @@ export function InspectionFormPage() {
   const [pendingValues, setPendingValues] = useState(null);
   const [submitError, setSubmitError] = useState("");
   const [isSubmittingInspection, setIsSubmittingInspection] = useState(false);
+  const [progress, setProgress] = useState({
+    open: false,
+    stepLabel: "",
+    transactionHash: "",
+    error: ""
+  });
   const {
     register,
     handleSubmit,
@@ -106,12 +116,50 @@ export function InspectionFormPage() {
         notes: pendingValues.notes || null,
         nextInspectionDate: pendingValues.nextInspectionDate || null
       });
-      toast.success("Inspection recorded successfully.");
+
+      if (!blockchainEnabled || assetState.asset.blockchain?.status !== "CONFIRMED") {
+        toast.success("Inspection recorded locally.");
+        navigate(`/inspections/${inspection.id}`);
+        return;
+      }
+
+      setProgress({
+        open: true,
+        stepLabel: "Preparing Sepolia inspection proof.",
+        transactionHash: "",
+        error: ""
+      });
+
+      const result = await anchorInspectionProof(
+        inspection.id,
+        {
+          inspectionCode: inspection.inspectionCode,
+          assetCode: assetState.asset.assetCode,
+          recordHash: inspection.blockchain.hash,
+          condition: inspection.condition
+        },
+        (stepLabel) => {
+          setProgress((current) => ({
+            ...current,
+            stepLabel
+          }));
+        }
+      );
+
+      setProgress((current) => ({
+        ...current,
+        transactionHash: result.transactionHash,
+        stepLabel: "Sepolia proof confirmed successfully."
+      }));
+      toast.success("Inspection recorded and anchored on Sepolia.");
       navigate(`/inspections/${inspection.id}`);
     } catch (error) {
-      setSubmitError(
-        error.response?.data?.error?.message || "Unable to save the inspection record."
-      );
+      const message = getErrorMessage(error, "Unable to save the inspection record.");
+      setSubmitError(message);
+      setProgress((current) => ({
+        ...current,
+        error: message
+      }));
     } finally {
       setIsSubmittingInspection(false);
       setConfirmOpen(false);
@@ -249,6 +297,23 @@ export function InspectionFormPage() {
         onClose={() => setConfirmOpen(false)}
         onConfirm={submitInspection}
         isLoading={isSubmittingInspection}
+      />
+
+      <TransactionProgressModal
+        open={progress.open}
+        title="Sepolia inspection proof"
+        description="The local inspection has been created. This step anchors the canonical SHA-256 proof to the deployed SafeAssetRegistry contract."
+        stepLabel={progress.stepLabel || "Waiting to begin."}
+        transactionHash={progress.transactionHash}
+        error={progress.error}
+        onClose={() =>
+          setProgress({
+            open: false,
+            stepLabel: "",
+            transactionHash: "",
+            error: ""
+          })
+        }
       />
     </div>
   );

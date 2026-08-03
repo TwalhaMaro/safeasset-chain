@@ -1,7 +1,7 @@
 # SafeAsset Chain API Contract
 
 ## Status
-This document describes the centralized backend contract verified on July 31, 2026, for the Phase 1C centralized application freeze.
+This document describes the Phase 2B backend contract on August 3, 2026. Centralized records remain in SQLite, while Sepolia proofs are anchored and verified through separate endpoints.
 
 ## Base URL
 - Base path: `/api`
@@ -89,6 +89,19 @@ This document describes the centralized backend contract verified on July 31, 20
   - Auth: protected
   - Response includes `latestInspection`
 
+- `POST /assets/:id/blockchain/prepare`
+  - Purpose: generate the authoritative asset metadata hash locally
+  - Auth: protected, admin only
+
+- `POST /assets/:id/blockchain/confirm`
+  - Purpose: verify a real Sepolia transaction against the configured contract and persist proof metadata
+  - Auth: protected, admin only
+  - Expected body: `transactionHash`
+
+- `GET /assets/:id/blockchain/status`
+  - Purpose: compare the current local asset snapshot to any stored or on-chain proof
+  - Auth: protected
+
 - `PUT /assets/:id`
   - Purpose: replace editable asset fields
   - Auth: protected
@@ -113,11 +126,24 @@ This document describes the centralized backend contract verified on July 31, 20
   - Query support: `page`, `pageSize`, `search`, `assetId`, `technicianId`, `condition`, `fromDate`, `toDate`
 
 - `POST /inspections`
-  - Purpose: record an inspection and apply resulting asset state changes
+  - Purpose: record an inspection locally, generate the authoritative SHA-256 hash, and set initial blockchain proof state
   - Auth: protected
 
 - `GET /inspections/:id`
   - Purpose: fetch one inspection by internal identifier
+  - Auth: protected
+
+- `POST /inspections/:id/blockchain/confirm`
+  - Purpose: verify the mined Sepolia transaction and persist confirmed proof metadata
+  - Auth: protected
+  - Expected body: `transactionHash`
+
+- `POST /inspections/:id/blockchain/retry`
+  - Purpose: reset a failed or pending inspection proof for another MetaMask anchoring attempt
+  - Auth: protected
+
+- `GET /inspections/:id/verification`
+  - Purpose: recompute the current local inspection hash and compare it to stored or on-chain proof data
   - Auth: protected
 
 ### Public
@@ -155,6 +181,14 @@ This document describes the centralized backend contract verified on July 31, 20
 
 - `PATCH /users/:id/status`
   - Purpose: activate or deactivate a user
+  - Auth: protected, admin only
+
+- `POST /users/:id/wallet`
+  - Purpose: store a public wallet address locally for a user
+  - Auth: protected, admin only
+
+- `GET /users/:id/wallet-status`
+  - Purpose: compare the stored wallet to the on-chain technician authorization state
   - Auth: protected, admin only
 
 ## Validation Expectations
