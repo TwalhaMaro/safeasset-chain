@@ -1,0 +1,683 @@
+{
+	"compiler": {
+		"version": "0.8.34+commit.80d5c536"
+	},
+	"language": "Solidity",
+	"output": {
+		"abi": [
+			{
+				"inputs": [],
+				"stateMutability": "nonpayable",
+				"type": "constructor"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "assetCode",
+						"type": "string"
+					}
+				],
+				"name": "AssetAlreadyDecommissioned",
+				"type": "error"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "assetCode",
+						"type": "string"
+					}
+				],
+				"name": "AssetAlreadyRegistered",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "EmptyCondition",
+				"type": "error"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "fieldName",
+						"type": "string"
+					}
+				],
+				"name": "EmptyIdentifier",
+				"type": "error"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "inspectionCode",
+						"type": "string"
+					}
+				],
+				"name": "InspectionAlreadyRecorded",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "OnlyAuthorizedTechnician",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "OnlyOwner",
+				"type": "error"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "technician",
+						"type": "address"
+					}
+				],
+				"name": "TechnicianAlreadyAuthorized",
+				"type": "error"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "technician",
+						"type": "address"
+					}
+				],
+				"name": "TechnicianNotAuthorized",
+				"type": "error"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "assetCode",
+						"type": "string"
+					}
+				],
+				"name": "UnknownAsset",
+				"type": "error"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "inspectionCode",
+						"type": "string"
+					}
+				],
+				"name": "UnknownInspection",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "ZeroAddress",
+				"type": "error"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "fieldName",
+						"type": "string"
+					}
+				],
+				"name": "ZeroHash",
+				"type": "error"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": false,
+						"internalType": "string",
+						"name": "assetCode",
+						"type": "string"
+					},
+					{
+						"indexed": true,
+						"internalType": "bytes32",
+						"name": "assetKey",
+						"type": "bytes32"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "registrar",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "timestamp",
+						"type": "uint256"
+					}
+				],
+				"name": "AssetDecommissioned",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": false,
+						"internalType": "string",
+						"name": "assetCode",
+						"type": "string"
+					},
+					{
+						"indexed": true,
+						"internalType": "bytes32",
+						"name": "assetKey",
+						"type": "bytes32"
+					},
+					{
+						"indexed": false,
+						"internalType": "bytes32",
+						"name": "metadataHash",
+						"type": "bytes32"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "registrar",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "timestamp",
+						"type": "uint256"
+					}
+				],
+				"name": "AssetRegistered",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": false,
+						"internalType": "string",
+						"name": "inspectionCode",
+						"type": "string"
+					},
+					{
+						"indexed": false,
+						"internalType": "string",
+						"name": "assetCode",
+						"type": "string"
+					},
+					{
+						"indexed": true,
+						"internalType": "bytes32",
+						"name": "inspectionKey",
+						"type": "bytes32"
+					},
+					{
+						"indexed": false,
+						"internalType": "bytes32",
+						"name": "recordHash",
+						"type": "bytes32"
+					},
+					{
+						"indexed": false,
+						"internalType": "string",
+						"name": "condition",
+						"type": "string"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "technician",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "timestamp",
+						"type": "uint256"
+					}
+				],
+				"name": "InspectionRecorded",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "technician",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "authorizedBy",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "timestamp",
+						"type": "uint256"
+					}
+				],
+				"name": "TechnicianAuthorized",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "technician",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "revokedBy",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "timestamp",
+						"type": "uint256"
+					}
+				],
+				"name": "TechnicianRevoked",
+				"type": "event"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "technician",
+						"type": "address"
+					}
+				],
+				"name": "authorizeTechnician",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "assetCode",
+						"type": "string"
+					}
+				],
+				"name": "decommissionAsset",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "assetCode",
+						"type": "string"
+					}
+				],
+				"name": "getAsset",
+				"outputs": [
+					{
+						"internalType": "string",
+						"name": "storedAssetCode",
+						"type": "string"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "metadataHash",
+						"type": "bytes32"
+					},
+					{
+						"internalType": "uint256",
+						"name": "registeredAt",
+						"type": "uint256"
+					},
+					{
+						"internalType": "address",
+						"name": "registeredBy",
+						"type": "address"
+					},
+					{
+						"internalType": "bool",
+						"name": "isActive",
+						"type": "bool"
+					},
+					{
+						"internalType": "bool",
+						"name": "exists",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "inspectionCode",
+						"type": "string"
+					}
+				],
+				"name": "getInspection",
+				"outputs": [
+					{
+						"internalType": "string",
+						"name": "storedInspectionCode",
+						"type": "string"
+					},
+					{
+						"internalType": "string",
+						"name": "storedAssetCode",
+						"type": "string"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "recordHash",
+						"type": "bytes32"
+					},
+					{
+						"internalType": "string",
+						"name": "condition",
+						"type": "string"
+					},
+					{
+						"internalType": "uint256",
+						"name": "recordedAt",
+						"type": "uint256"
+					},
+					{
+						"internalType": "address",
+						"name": "recordedBy",
+						"type": "address"
+					},
+					{
+						"internalType": "bool",
+						"name": "exists",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "technician",
+						"type": "address"
+					}
+				],
+				"name": "isAuthorizedTechnician",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "owner",
+				"outputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "inspectionCode",
+						"type": "string"
+					},
+					{
+						"internalType": "string",
+						"name": "assetCode",
+						"type": "string"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "recordHash",
+						"type": "bytes32"
+					},
+					{
+						"internalType": "string",
+						"name": "condition",
+						"type": "string"
+					}
+				],
+				"name": "recordInspection",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "assetCode",
+						"type": "string"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "metadataHash",
+						"type": "bytes32"
+					}
+				],
+				"name": "registerAsset",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "technician",
+						"type": "address"
+					}
+				],
+				"name": "revokeTechnician",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "inspectionCode",
+						"type": "string"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "candidateHash",
+						"type": "bytes32"
+					}
+				],
+				"name": "verifyInspection",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			}
+		],
+		"devdoc": {
+			"author": "SafeAsset Chain",
+			"details": "Full asset and inspection payloads remain in SQLite. This contract stores only proof data.",
+			"kind": "dev",
+			"methods": {
+				"authorizeTechnician(address)": {
+					"params": {
+						"technician": "The wallet address to authorize."
+					}
+				},
+				"decommissionAsset(string)": {
+					"params": {
+						"assetCode": "The off-chain asset identifier."
+					}
+				},
+				"getAsset(string)": {
+					"params": {
+						"assetCode": "The off-chain asset identifier."
+					},
+					"returns": {
+						"exists": "True when the asset proof exists.",
+						"isActive": "True when the asset remains active.",
+						"metadataHash": "The stored metadata hash.",
+						"registeredAt": "The registration timestamp.",
+						"registeredBy": "The registrar wallet.",
+						"storedAssetCode": "The stored asset code."
+					}
+				},
+				"getInspection(string)": {
+					"params": {
+						"inspectionCode": "The off-chain inspection identifier."
+					},
+					"returns": {
+						"condition": "The stored inspection condition or status.",
+						"exists": "True when the inspection proof exists.",
+						"recordHash": "The stored SHA-256 record hash.",
+						"recordedAt": "The recording timestamp.",
+						"recordedBy": "The technician wallet that recorded the proof.",
+						"storedAssetCode": "The linked asset code.",
+						"storedInspectionCode": "The stored inspection code."
+					}
+				},
+				"isAuthorizedTechnician(address)": {
+					"params": {
+						"technician": "The wallet address to check."
+					},
+					"returns": {
+						"_0": "True when the technician wallet is authorized."
+					}
+				},
+				"recordInspection(string,string,bytes32,string)": {
+					"params": {
+						"assetCode": "The related off-chain asset identifier.",
+						"condition": "The inspection condition or resulting status label.",
+						"inspectionCode": "The off-chain inspection identifier.",
+						"recordHash": "The SHA-256 inspection record hash cast to bytes32."
+					}
+				},
+				"registerAsset(string,bytes32)": {
+					"params": {
+						"assetCode": "The off-chain asset identifier.",
+						"metadataHash": "The bytes32 hash of the off-chain asset metadata payload."
+					}
+				},
+				"revokeTechnician(address)": {
+					"params": {
+						"technician": "The wallet address to revoke."
+					}
+				},
+				"verifyInspection(string,bytes32)": {
+					"params": {
+						"candidateHash": "The candidate bytes32 hash to compare against the stored proof.",
+						"inspectionCode": "The off-chain inspection identifier."
+					},
+					"returns": {
+						"_0": "True when the stored inspection exists and the hashes match."
+					}
+				}
+			},
+			"title": "SafeAssetRegistry",
+			"version": 1
+		},
+		"userdoc": {
+			"kind": "user",
+			"methods": {
+				"authorizeTechnician(address)": {
+					"notice": "Authorizes a technician wallet to record inspection proofs."
+				},
+				"constructor": {
+					"notice": "Deploys the registry and sets the deployer as the immutable owner."
+				},
+				"decommissionAsset(string)": {
+					"notice": "Decommissions an existing asset so no new inspections can be recorded for it."
+				},
+				"getAsset(string)": {
+					"notice": "Reads an asset proof by asset code."
+				},
+				"getInspection(string)": {
+					"notice": "Reads an inspection proof by inspection code."
+				},
+				"isAuthorizedTechnician(address)": {
+					"notice": "Checks whether a wallet is currently authorized to record inspection proofs."
+				},
+				"owner()": {
+					"notice": "Immutable contract owner and registrar."
+				},
+				"recordInspection(string,string,bytes32,string)": {
+					"notice": "Records an immutable on-chain proof for an inspection stored off-chain."
+				},
+				"registerAsset(string,bytes32)": {
+					"notice": "Registers a new asset proof."
+				},
+				"revokeTechnician(address)": {
+					"notice": "Revokes a technician wallet so it can no longer record inspections."
+				},
+				"verifyInspection(string,bytes32)": {
+					"notice": "Verifies whether a supplied hash matches the stored inspection proof."
+				}
+			},
+			"notice": "Stores immutable asset-registration and inspection-proof records for Phase 2A.",
+			"version": 1
+		}
+	},
+	"settings": {
+		"compilationTarget": {
+			"SafeAssetRegistry.sol": "SafeAssetRegistry"
+		},
+		"evmVersion": "osaka",
+		"libraries": {},
+		"metadata": {
+			"bytecodeHash": "ipfs"
+		},
+		"optimizer": {
+			"enabled": false,
+			"runs": 200
+		},
+		"remappings": []
+	},
+	"sources": {
+		"SafeAssetRegistry.sol": {
+			"keccak256": "0x424f7f902fae793d449557e8b9a38b7e5857fe33ef8614382654b61e2d595700",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://9ed6e72aed310cff5bc294caa95234abf6a9188576862f7bf6ea4927d97e9166",
+				"dweb:/ipfs/QmS5ZLaVJPREQWbyQvTi6BSaSUj1YgxZM3bvTCJbhV5ASc"
+			]
+		}
+	},
+	"version": 1
+}
