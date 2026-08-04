@@ -71,11 +71,22 @@ function buildInspectionCanonicalPayload({
 }
 
 function prepareAssetProof(asset) {
+  return prepareAssetProofForVersion(
+    asset,
+    asset.canonicalVersion || ASSET_CANONICAL_VERSION
+  );
+}
+
+function prepareAssetProofForVersion(asset, canonicalVersion) {
+  if (canonicalVersion !== ASSET_CANONICAL_VERSION) {
+    throw new Error(`Unsupported asset canonical version: ${canonicalVersion}`);
+  }
+
   const canonicalPayload = buildAssetCanonicalPayload(asset);
   const { canonicalJson, hash } = hashCanonicalPayload(canonicalPayload);
 
   return {
-    canonicalVersion: ASSET_CANONICAL_VERSION,
+    canonicalVersion,
     canonicalPayload,
     canonicalJson,
     metadataHash: hash
@@ -83,6 +94,18 @@ function prepareAssetProof(asset) {
 }
 
 function prepareInspectionProof(inspection, assetCode) {
+  return prepareInspectionProofForVersion(
+    inspection,
+    assetCode,
+    inspection.canonicalVersion || INSPECTION_CANONICAL_VERSION
+  );
+}
+
+function prepareInspectionProofForVersion(inspection, assetCode, canonicalVersion) {
+  if (canonicalVersion !== INSPECTION_CANONICAL_VERSION) {
+    throw new Error(`Unsupported inspection canonical version: ${canonicalVersion}`);
+  }
+
   const canonicalPayload = buildInspectionCanonicalPayload({
     inspectionCode: inspection.inspectionCode,
     assetCode,
@@ -97,7 +120,7 @@ function prepareInspectionProof(inspection, assetCode) {
   const { canonicalJson, hash } = hashCanonicalPayload(canonicalPayload);
 
   return {
-    canonicalVersion: INSPECTION_CANONICAL_VERSION,
+    canonicalVersion,
     canonicalPayload,
     canonicalJson,
     recordHash: hash
@@ -110,5 +133,7 @@ module.exports = {
   buildAssetCanonicalPayload,
   buildInspectionCanonicalPayload,
   prepareAssetProof,
-  prepareInspectionProof
+  prepareAssetProofForVersion,
+  prepareInspectionProof,
+  prepareInspectionProofForVersion
 };

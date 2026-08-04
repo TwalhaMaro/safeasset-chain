@@ -11,6 +11,15 @@ vi.mock("@/api/public", () => ({
     location: "Block A Corridor",
     department: "Facilities",
     status: "SAFE",
+    integrity: {
+      status: "TAMPERED",
+      asset: {
+        status: "VERIFIED"
+      },
+      latestInspection: {
+        status: "TAMPERED"
+      }
+    },
     latestInspection: {
       inspectionCode: "INSP-FE-001",
       inspectionDate: "2026-06-01T09:00:00.000Z",
@@ -45,4 +54,9 @@ test("renders the public asset passport without authentication", async () => {
     screen.getAllByText(/operational records remain in the institution's equipment-management database/i).length
   ).toBeGreaterThan(0);
   expect(screen.getByText("Fire Extinguisher")).toBeInTheDocument();
+  expect(screen.getByText(/^operational status$/i)).toBeInTheDocument();
+  expect(screen.getByText(/^asset integrity status$/i)).toBeInTheDocument();
+  expect(screen.getByText(/^latest inspection integrity$/i)).toBeInTheDocument();
+  expect(screen.getAllByText(/^verified$/i).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/tampering detected/i).length).toBeGreaterThan(0);
 });

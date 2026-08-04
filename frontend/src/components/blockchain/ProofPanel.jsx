@@ -27,7 +27,11 @@ export function ProofPanel({
   description,
   proof,
   currentHash,
-  actions
+  actions,
+  storedHashLabel = "Stored hash",
+  currentHashLabel = "Current hash",
+  warningTitle = "",
+  warningDescription = ""
 }) {
   return (
     <section className="panel p-6">
@@ -44,8 +48,8 @@ export function ProofPanel({
 
       <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Row label="Canonical version" value={proof?.canonicalVersion} />
-        <Row label="Stored hash" value={formatHash(proof?.hash)} />
-        {currentHash ? <Row label="Current hash" value={formatHash(currentHash)} /> : null}
+        <Row label={storedHashLabel} value={formatHash(proof?.hash)} />
+        {currentHash ? <Row label={currentHashLabel} value={formatHash(currentHash)} /> : null}
         <Row label="Wallet" value={formatAddress(proof?.walletAddress)} />
         <Row
           label="Transaction"
@@ -58,6 +62,15 @@ export function ProofPanel({
       {proof?.blockchainError ? (
         <div className="mt-5 rounded-2xl border border-app-red/20 bg-app-redSoft px-4 py-3 text-sm text-app-red">
           {proof.blockchainError}
+        </div>
+      ) : null}
+
+      {warningTitle && warningDescription ? (
+        <div className="mt-5 rounded-2xl border border-app-red/25 bg-app-redSoft px-4 py-4">
+          <p className="text-sm font-black uppercase tracking-[0.14em] text-app-red">
+            {warningTitle}
+          </p>
+          <p className="mt-2 text-sm text-app-red">{warningDescription}</p>
         </div>
       ) : null}
 

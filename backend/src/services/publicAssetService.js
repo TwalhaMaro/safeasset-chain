@@ -1,6 +1,8 @@
 const { prisma } = require("../lib/prisma");
 const { AppError } = require("../utils/appError");
 const { deriveAssetStatus } = require("../utils/assetStatus");
+const { runAssetVerificationCheck } = require("./assetBlockchainService");
+const { runInspectionVerificationCheck } = require("./inspectionBlockchainService");
 
 async function getPublicAssetByCode(assetCode) {
   const normalizedCode = String(assetCode).toUpperCase();
@@ -25,6 +27,38 @@ async function getPublicAssetByCode(assetCode) {
     condition: inspection.condition,
     nextInspectionDate: inspection.nextInspectionDate
   }));
+  const assetIntegrity = await runAssetVerificationCheck(asset, { persist: true });
+  const latestInspectionIntegrity = latestInspection
+    ? await runInspectionVerificationCheck(
+        {
+          ...latestInspection,
+          asset
+        },
+        { persist: true }
+      )
+    : {
+        inspectionCode: null,
+        currentHash: null,
+        onChainHash: null,
+        match: null,
+        status: "NOT_ANCHORED",
+        blockchainStatus: "NOT_ANCHORED",
+        transactionHash: null,
+        blockNumber: null,
+        checkedAt: new Date()
+      };
+
+  const integrityStatuses = [assetIntegrity.status];
+  if (latestInspection) {
+    integrityStatuses.push(latestInspectionIntegrity.status);
+  }
+  const status = integrityStatuses.includes("TAMPERED")
+    ? "TAMPERED"
+    : integrityStatuses.includes("UNAVAILABLE")
+      ? "UNAVAILABLE"
+      : integrityStatuses.includes("NOT_ANCHORED")
+        ? "NOT_ANCHORED"
+        : "VERIFIED";
 
   return {
     assetCode: asset.assetCode,
@@ -45,7 +79,12 @@ async function getPublicAssetByCode(assetCode) {
           nextInspectionDate: latestInspection.nextInspectionDate
         }
       : null,
-    recentInspections
+    recentInspections,
+    integrity: {
+      status,
+      asset: assetIntegrity,
+      latestInspection: latestInspectionIntegrity
+    }
   };
 }
 

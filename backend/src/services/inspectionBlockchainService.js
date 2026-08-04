@@ -1,11 +1,13 @@
 const { prisma } = require("../lib/prisma");
 const { env } = require("../config/env");
 const { AppError } = require("../utils/appError");
-const { prepareInspectionProof } = require("../utils/proofHashing");
+const {
+  INSPECTION_CANONICAL_VERSION,
+  prepareInspectionProofForVersion
+} = require("../utils/proofHashing");
 const { serializeInspection } = require("../utils/serializers");
 const {
   readInspectionProof,
-  verifyInspectionHash,
   verifyInspectionRecordingTransaction
 } = require("./blockchainService");
 const { logActivity } = require("./activityLogService");
@@ -34,10 +36,90 @@ async function loadInspection(id) {
 }
 
 function buildInspectionProof(inspection) {
-  return prepareInspectionProof(
+  return prepareInspectionProofForVersion(
     inspection,
-    inspection.assetCodeSnapshot || inspection.asset?.assetCode
+    inspection.assetCodeSnapshot || inspection.asset?.assetCode,
+    inspection.canonicalVersion || INSPECTION_CANONICAL_VERSION
   );
+}
+
+function normalizeHash(value) {
+  if (!value) {
+    return null;
+  }
+
+  return String(value).trim().toLowerCase();
+}
+
+async function runInspectionVerificationCheck(inspection, { persist = true } = {}) {
+  const currentProof = buildInspectionProof(inspection);
+  const currentHash = normalizeHash(currentProof.recordHash);
+  const checkedAt = new Date();
+  const baseResponse = {
+    inspectionId: inspection.id,
+    inspectionCode: inspection.inspectionCode,
+    currentHash,
+    onChainHash: null,
+    match: null,
+    status: "NOT_ANCHORED",
+    blockchainStatus: inspection.blockchainStatus,
+    transactionHash: inspection.transactionHash,
+    blockNumber: inspection.blockNumber,
+    checkedAt
+  };
+
+  if (!env.blockchainEnabled) {
+    return {
+      ...baseResponse,
+      status: "UNAVAILABLE"
+    };
+  }
+
+  let onChainProof;
+
+  try {
+    onChainProof = await readInspectionProof(inspection.inspectionCode);
+  } catch {
+    return {
+      ...baseResponse,
+      status: "UNAVAILABLE"
+    };
+  }
+
+  if (!onChainProof) {
+    if (persist) {
+      await prisma.inspection.update({
+        where: { id: inspection.id },
+        data: {
+          verificationStatus: "NOT_ANCHORED",
+          verificationCheckedAt: checkedAt
+        }
+      });
+    }
+
+    return baseResponse;
+  }
+
+  const onChainHash = normalizeHash(onChainProof.recordHash);
+  const match = currentHash === onChainHash;
+  const status = match ? "VERIFIED" : "TAMPERED";
+
+  if (persist) {
+    await prisma.inspection.update({
+      where: { id: inspection.id },
+      data: {
+        verificationStatus: status,
+        verificationCheckedAt: checkedAt
+      }
+    });
+  }
+
+  return {
+    ...baseResponse,
+    onChainHash,
+    match,
+    status
+  };
 }
 
 async function ensureInspectionPrepared(inspectionId) {
@@ -93,8 +175,8 @@ async function confirmInspectionBlockchainProof(id, transactionHash, actor) {
         contractAddress: verification.contractAddress,
         walletAddress: verification.walletAddress,
         blockchainRecordedAt: verification.blockchainRecordedAt,
-        verificationStatus: verification.verificationStatus,
-        verificationCheckedAt: verification.verificationCheckedAt,
+        verificationStatus: "NOT_CHECKED",
+        verificationCheckedAt: null,
         blockchainError: null
       },
       include: {
@@ -176,64 +258,24 @@ async function retryInspectionBlockchainProof(id) {
 
 async function getInspectionVerification(id) {
   const inspection = await ensureInspectionPrepared(id);
-  const currentProof = buildInspectionProof(inspection);
-  const storedHash = inspection.recordHash;
-  const localHashMatchesStored = currentProof.recordHash === storedHash;
-
-  let verificationStatus = inspection.verificationStatus;
-  let onChain = null;
-
-  if (!env.blockchainEnabled) {
-    verificationStatus = localHashMatchesStored ? "UNAVAILABLE" : "TAMPERED";
-  } else {
-    try {
-      onChain = await readInspectionProof(inspection.inspectionCode);
-      if (!onChain && inspection.blockchainStatus === "CONFIRMED") {
-        verificationStatus = "TAMPERED";
-      } else if (!onChain) {
-        verificationStatus = localHashMatchesStored ? "NOT_CHECKED" : "TAMPERED";
-      } else {
-        const onChainMatchesCurrent = await verifyInspectionHash(
-          inspection.inspectionCode,
-          currentProof.recordHash
-        );
-        verificationStatus =
-          localHashMatchesStored &&
-          String(onChain.recordHash).toLowerCase() === String(storedHash).toLowerCase() &&
-          onChainMatchesCurrent
-            ? "VERIFIED"
-            : "TAMPERED";
-      }
-    } catch {
-      verificationStatus = localHashMatchesStored ? "UNAVAILABLE" : "TAMPERED";
-    }
-  }
-
-  const verificationCheckedAt = new Date();
-  await prisma.inspection.update({
-    where: { id },
-    data: {
-      verificationStatus,
-      verificationCheckedAt
-    }
-  });
+  const verification = await runInspectionVerificationCheck(inspection);
 
   return {
-    inspectionId: inspection.id,
-    inspectionCode: inspection.inspectionCode,
-    canonicalVersion: inspection.canonicalVersion || currentProof.canonicalVersion,
-    storedRecordHash: storedHash,
-    currentRecordHash: currentProof.recordHash,
-    localHashMatchesStored,
-    blockchainStatus: inspection.blockchainStatus,
-    verificationStatus,
-    verificationCheckedAt,
-    onChain
+    inspectionCode: verification.inspectionCode,
+    currentHash: verification.currentHash,
+    onChainHash: verification.onChainHash,
+    match: verification.match,
+    status: verification.status,
+    blockchainStatus: verification.blockchainStatus,
+    transactionHash: verification.transactionHash,
+    blockNumber: verification.blockNumber,
+    checkedAt: verification.checkedAt
   };
 }
 
 module.exports = {
   confirmInspectionBlockchainProof,
   retryInspectionBlockchainProof,
-  getInspectionVerification
+  getInspectionVerification,
+  runInspectionVerificationCheck
 };

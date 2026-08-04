@@ -1,13 +1,84 @@
 const { prisma } = require("../lib/prisma");
 const { env } = require("../config/env");
 const { AppError } = require("../utils/appError");
-const { prepareAssetProof } = require("../utils/proofHashing");
+const {
+  ASSET_CANONICAL_VERSION,
+  prepareAssetProof,
+  prepareAssetProofForVersion
+} = require("../utils/proofHashing");
 const { serializeAsset } = require("../utils/serializers");
 const {
   readAssetProof,
   verifyAssetRegistrationTransaction
 } = require("./blockchainService");
 const { logActivity } = require("./activityLogService");
+
+function normalizeHash(value) {
+  return value ? String(value).toLowerCase() : null;
+}
+
+async function runAssetVerificationCheck(asset, { persist = true } = {}) {
+  const currentProof = prepareAssetProofForVersion(
+    asset,
+    asset.canonicalVersion || ASSET_CANONICAL_VERSION
+  );
+  const checkedAt = new Date();
+  const baseResult = {
+    assetId: asset.id,
+    assetCode: asset.assetCode,
+    currentHash: currentProof.metadataHash,
+    onChainHash: null,
+    match: null,
+    activeMatch: null,
+    status: "UNAVAILABLE",
+    blockchainStatus: asset.blockchainStatus,
+    transactionHash: asset.transactionHash,
+    blockNumber: asset.blockNumber,
+    checkedAt,
+    onChain: null
+  };
+
+  if (!env.blockchainEnabled) {
+    return baseResult;
+  }
+
+  let onChain;
+
+  try {
+    onChain = await readAssetProof(asset.assetCode);
+  } catch {
+    return baseResult;
+  }
+
+  let status = "NOT_ANCHORED";
+  let match = null;
+  let activeMatch = null;
+
+  if (onChain?.exists) {
+    match = normalizeHash(onChain.metadataHash) === normalizeHash(currentProof.metadataHash);
+    activeMatch = onChain.isActive === (asset.status !== "DECOMMISSIONED");
+    status = match && activeMatch ? "VERIFIED" : "TAMPERED";
+  }
+
+  if (persist) {
+    await prisma.asset.update({
+      where: { id: asset.id },
+      data: {
+        verificationStatus: status,
+        verificationCheckedAt: checkedAt
+      }
+    });
+  }
+
+  return {
+    ...baseResult,
+    onChainHash: onChain?.metadataHash || null,
+    match,
+    activeMatch,
+    status,
+    onChain: onChain || null
+  };
+}
 
 async function loadAsset(id) {
   const asset = await prisma.asset.findUnique({
@@ -114,8 +185,8 @@ async function confirmAssetBlockchainProof(id, transactionHash, actor) {
         contractAddress: verification.contractAddress,
         walletAddress: verification.walletAddress,
         blockchainRecordedAt: verification.blockchainRecordedAt,
-        verificationStatus: verification.verificationStatus,
-        verificationCheckedAt: verification.verificationCheckedAt,
+        verificationStatus: "NOT_CHECKED",
+        verificationCheckedAt: null,
         blockchainError: null
       },
       include: {
@@ -153,76 +224,32 @@ async function confirmAssetBlockchainProof(id, transactionHash, actor) {
 
 async function getAssetBlockchainStatus(id) {
   const asset = await loadAsset(id);
-  const currentProof = prepareAssetProof(asset);
-
-  if (!env.blockchainEnabled) {
-    return {
-      enabled: false,
-      assetId: asset.id,
-      assetCode: asset.assetCode,
-      expectedChainId: env.expectedChainId,
-      contractAddress: env.contractAddress,
-      local: {
-        canonicalVersion: asset.canonicalVersion || currentProof.canonicalVersion,
-        storedMetadataHash: asset.metadataHash,
-        currentMetadataHash: currentProof.metadataHash,
-        blockchainStatus: asset.blockchainStatus,
-        verificationStatus: "UNAVAILABLE"
-      },
-      onChain: null
-    };
-  }
-
-  let verificationStatus = asset.verificationStatus;
-  let onChain = null;
-
-  try {
-    onChain = await readAssetProof(asset.assetCode);
-    if (onChain) {
-      const hashMatches =
-        String(onChain.metadataHash).toLowerCase() === String(currentProof.metadataHash).toLowerCase();
-      const activeMatches = onChain.isActive === (asset.status !== "DECOMMISSIONED");
-      verificationStatus = hashMatches && activeMatches ? "VERIFIED" : "TAMPERED";
-    } else if (asset.blockchainStatus === "CONFIRMED") {
-      verificationStatus = "TAMPERED";
-    } else {
-      verificationStatus = "NOT_CHECKED";
-    }
-  } catch {
-    verificationStatus = "UNAVAILABLE";
-  }
-
-  await prisma.asset.update({
-    where: { id },
-    data: {
-      verificationStatus,
-      verificationCheckedAt: new Date()
-    }
-  });
+  const verification = await runAssetVerificationCheck(asset, { persist: true });
 
   return {
-    enabled: true,
+    enabled: env.blockchainEnabled,
     assetId: asset.id,
     assetCode: asset.assetCode,
     expectedChainId: env.expectedChainId,
     contractAddress: env.contractAddress,
     local: {
-      canonicalVersion: asset.canonicalVersion || currentProof.canonicalVersion,
+      canonicalVersion: asset.canonicalVersion || ASSET_CANONICAL_VERSION,
       storedMetadataHash: asset.metadataHash,
-      currentMetadataHash: currentProof.metadataHash,
+      currentMetadataHash: verification.currentHash,
       blockchainStatus: asset.blockchainStatus,
       transactionHash: asset.transactionHash,
-      verificationStatus,
-      verificationCheckedAt: new Date(),
+      verificationStatus: verification.status,
+      verificationCheckedAt: verification.checkedAt,
       walletAddress: asset.walletAddress,
       blockchainRecordedAt: asset.blockchainRecordedAt
     },
-    onChain
+    onChain: verification.onChain
   };
 }
 
 module.exports = {
   prepareAssetBlockchainProof,
   confirmAssetBlockchainProof,
-  getAssetBlockchainStatus
+  getAssetBlockchainStatus,
+  runAssetVerificationCheck
 };

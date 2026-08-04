@@ -6,7 +6,13 @@ export const roles = {
 export const assetStatuses = ["SAFE", "WARNING", "UNSAFE", "OVERDUE", "DECOMMISSIONED"];
 export const inspectionConditions = ["SAFE", "WARNING", "UNSAFE", "OVERDUE"];
 export const blockchainStatuses = ["NOT_ANCHORED", "PENDING", "SUBMITTED", "CONFIRMED", "FAILED"];
-export const verificationStatuses = ["NOT_CHECKED", "VERIFIED", "TAMPERED", "UNAVAILABLE"];
+export const verificationStatuses = [
+  "NOT_CHECKED",
+  "NOT_ANCHORED",
+  "VERIFIED",
+  "TAMPERED",
+  "UNAVAILABLE"
+];
 export const defaultPageSize = 10;
 export const dashboardAssetSampleSize = 100;
 export const publicSystemNotice =

@@ -1,3 +1,4 @@
+/* global jest */
 const path = require("path");
 const request = require("supertest");
 
@@ -8,6 +9,16 @@ process.env.CORS_ORIGIN = "http://localhost:5173";
 process.env.SEPOLIA_RPC_URL = "http://127.0.0.1:8545";
 process.env.CONTRACT_ADDRESS = "0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c";
 process.env.EXPECTED_CHAIN_ID = "11155111";
+
+jest.mock("../services/blockchainService", () => ({
+  normalizeWalletAddress: jest.fn((walletAddress) => walletAddress),
+  getContractOwner: jest.fn().mockResolvedValue("0x95BFD6441B0dE882C6AEf16B0bdd08983717C4c7"),
+  isAuthorizedTechnicianOnChain: jest.fn().mockResolvedValue(false),
+  readInspectionProof: jest.fn().mockResolvedValue(null),
+  readAssetProof: jest.fn().mockResolvedValue(null),
+  verifyInspectionRecordingTransaction: jest.fn(),
+  verifyAssetRegistrationTransaction: jest.fn()
+}));
 
 const { ensureTestDatabase } = require("./helpers/testApp");
 ensureTestDatabase();
@@ -201,6 +212,12 @@ test("GET /api/public/assets/:assetCode returns the public asset passport", asyn
   expect(response.statusCode).toBe(200);
   expect(response.body.data.assetCode).toBe("FE-001");
   expect(response.body.data.latestInspection).toBeTruthy();
+  expect(response.body.data.integrity).toEqual(
+    expect.objectContaining({
+      asset: expect.objectContaining({ status: "NOT_ANCHORED" }),
+      latestInspection: expect.objectContaining({ status: "NOT_ANCHORED" })
+    })
+  );
   expect(response.body.data.recentInspections).toEqual(
     expect.arrayContaining([
       expect.objectContaining({

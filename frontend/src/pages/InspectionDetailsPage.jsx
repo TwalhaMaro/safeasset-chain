@@ -97,6 +97,9 @@ export function InspectionDetailsPage() {
   }
 
   const { inspection } = state;
+  const effectiveVerificationStatus = state.verification?.status || inspection.blockchain.verificationStatus;
+  const effectiveOnChainHash = state.verification?.onChainHash || inspection.blockchain.hash;
+  const tamperingDetected = effectiveVerificationStatus === "TAMPERED";
 
   async function refreshInspection() {
     const [inspectionPayload, verification] = await Promise.all([
@@ -154,11 +157,7 @@ export function InspectionDetailsPage() {
 
   async function handleVerify() {
     try {
-      const verification = await getInspectionVerification(id);
-      setState((current) => ({
-        ...current,
-        verification
-      }));
+      await refreshInspection();
       toast.success("Inspection proof verification refreshed.");
     } catch (error) {
       toast.error(getErrorMessage(error, "Inspection verification could not be refreshed."));
@@ -210,8 +209,20 @@ export function InspectionDetailsPage() {
       <ProofPanel
         title="Blockchain proof"
         description="This proof compares the canonical inspection hash stored in SQLite with the proof recorded on the deployed SafeAssetRegistry contract."
-        proof={inspection.blockchain}
-        currentHash={state.verification?.currentRecordHash}
+        proof={{
+          ...inspection.blockchain,
+          hash: effectiveOnChainHash || inspection.blockchain.hash,
+          verificationStatus: effectiveVerificationStatus
+        }}
+        currentHash={state.verification?.currentHash}
+        storedHashLabel="On-chain hash"
+        currentHashLabel="Current database hash"
+        warningTitle={tamperingDetected ? "TAMPERING DETECTED" : ""}
+        warningDescription={
+          tamperingDetected
+            ? "The current database inspection record does not match the immutable proof stored on Sepolia."
+            : ""
+        }
         actions={
           <>
             <Button variant="secondary" onClick={handleVerify}>

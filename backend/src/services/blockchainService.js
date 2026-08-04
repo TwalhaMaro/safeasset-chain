@@ -154,9 +154,7 @@ async function verifyAssetRegistrationTransaction({ transactionHash, assetCode, 
     chainId: Number(transaction.chainId),
     contractAddress: getAddress(env.contractAddress),
     walletAddress: getAddress(transaction.from),
-    blockchainRecordedAt: new Date(Number(matchedEvent.args.timestamp) * 1000),
-    verificationStatus: "VERIFIED",
-    verificationCheckedAt: new Date()
+    blockchainRecordedAt: new Date(Number(matchedEvent.args.timestamp) * 1000)
   };
 }
 
@@ -185,24 +183,13 @@ async function verifyInspectionRecordingTransaction({
     );
   }
 
-  const proofMatches = await getContract().verifyInspection(inspectionCode, recordHash);
-  if (!proofMatches) {
-    throw new AppError(
-      409,
-      "The contract does not currently verify the submitted inspection hash.",
-      "INSPECTION_HASH_MISMATCH"
-    );
-  }
-
   return {
     transactionHash,
     blockNumber: receipt.blockNumber,
     chainId: Number(transaction.chainId),
     contractAddress: getAddress(env.contractAddress),
     walletAddress: getAddress(transaction.from),
-    blockchainRecordedAt: new Date(Number(matchedEvent.args.timestamp) * 1000),
-    verificationStatus: "VERIFIED",
-    verificationCheckedAt: new Date()
+    blockchainRecordedAt: new Date(Number(matchedEvent.args.timestamp) * 1000)
   };
 }
 

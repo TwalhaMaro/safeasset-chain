@@ -80,6 +80,12 @@ export function PublicPassportPage() {
     : asset.latestInspection
       ? [asset.latestInspection]
       : [];
+  const assetIntegrity = asset.integrity?.asset || asset.integrity;
+  const inspectionIntegrity = asset.integrity?.latestInspection || null;
+  const assetIntegrityStatus = assetIntegrity?.status || "NOT_ANCHORED";
+  const inspectionIntegrityStatus = inspectionIntegrity?.status || "NOT_ANCHORED";
+  const assetIntegrityTampered = assetIntegrityStatus === "TAMPERED";
+  const inspectionIntegrityTampered = inspectionIntegrityStatus === "TAMPERED";
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
@@ -101,7 +107,31 @@ export function PublicPassportPage() {
               {publicSystemNotice}
             </p>
           </div>
-          <StatusBadge status={asset.status} className="bg-white text-app-navy" />
+          <div className="flex flex-wrap gap-4">
+            <div>
+              <p className="mb-2 text-[0.65rem] font-black uppercase tracking-[0.14em] text-slate-300">
+                Operational
+              </p>
+              <StatusBadge status={asset.status} className="bg-white text-app-navy" />
+            </div>
+            <div>
+              <p className="mb-2 text-[0.65rem] font-black uppercase tracking-[0.14em] text-slate-300">
+                Asset proof
+              </p>
+              <StatusBadge status={assetIntegrityStatus} className="bg-white text-app-navy" />
+            </div>
+            {asset.latestInspection ? (
+              <div>
+                <p className="mb-2 text-[0.65rem] font-black uppercase tracking-[0.14em] text-slate-300">
+                  Latest inspection
+                </p>
+                <StatusBadge
+                  status={inspectionIntegrityStatus}
+                  className="bg-white text-app-navy"
+                />
+              </div>
+            ) : null}
+          </div>
         </div>
       </section>
 
@@ -110,8 +140,45 @@ export function PublicPassportPage() {
         description={publicSystemNotice}
       />
 
+      {assetIntegrityTampered ? (
+        <div className="rounded-3xl border border-app-red/25 bg-app-redSoft px-5 py-4">
+          <p className="text-sm font-black uppercase tracking-[0.14em] text-app-red">
+            TAMPERING DETECTED
+          </p>
+          <p className="mt-2 text-sm text-app-red">
+            The current database asset metadata does not match the immutable proof stored on Sepolia.
+          </p>
+        </div>
+      ) : null}
+
+      {inspectionIntegrityTampered ? (
+        <div className="rounded-3xl border border-app-red/25 bg-app-redSoft px-5 py-4">
+          <p className="text-sm font-black uppercase tracking-[0.14em] text-app-red">
+            INSPECTION TAMPERING DETECTED
+          </p>
+          <p className="mt-2 text-sm text-app-red">
+            The current database inspection record does not match the immutable proof stored on Sepolia.
+          </p>
+        </div>
+      ) : null}
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <PublicField label="Asset code" value={asset.assetCode} />
+        <PublicField label="Operational status" value={asset.status} />
+        <PublicField
+          label="Asset integrity status"
+          value={assetIntegrityTampered ? "TAMPERING DETECTED" : assetIntegrityStatus}
+        />
+        <PublicField
+          label="Latest inspection integrity"
+          value={
+            asset.latestInspection
+              ? inspectionIntegrityTampered
+                ? "TAMPERING DETECTED"
+                : inspectionIntegrityStatus
+              : "No inspection recorded"
+          }
+        />
         <PublicField label="Category" value={asset.category} />
         <PublicField label="Location" value={asset.location} />
         <PublicField label="Department" value={asset.department} />
