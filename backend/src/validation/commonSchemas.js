@@ -4,7 +4,11 @@ const idParamSchema = z.object({
   id: z.coerce.number().int().positive()
 });
 
-module.exports = {
-  idParamSchema
-};
+const inspectionCodeParamSchema = z.object({
+  inspectionCode: z.string().trim().min(1).max(100)
+});
 
+module.exports = {
+  idParamSchema,
+  inspectionCodeParamSchema
+};

@@ -1,17 +1,17 @@
 # SafeAsset Chain Agent Guide
 
 ## Purpose
-Build SafeAsset Chain as a centralized asset inspection and tracking platform during Phase 1B. This phase delivers a verified Express backend, SQLite via Prisma, a production-style React + Vite frontend, shared documentation, and automated tests without introducing blockchain functionality.
+Maintain SafeAsset Chain as a hybrid equipment inspection platform with a verified centralized application and a real Sepolia integrity layer.
 
 ## Current Phase
-Phase 1B: centralized backend plus professional React frontend.
+Phase 2C: verification experience, controlled demonstration mode, and final polish.
 
 ## Architecture
 - Root npm workspaces: `frontend/` and `backend/`
 - Backend: Node.js, Express, Prisma, SQLite, JWT auth, validation, tests
 - Frontend: React, Vite, Tailwind CSS, React Router, Axios, Recharts, React Hook Form, Vitest
 - Docs: architecture, API, database, QA notes
-- No blockchain code before Phase 2
+- Blockchain: deployed self-contained `SafeAssetRegistry` contract on Sepolia
 
 ## Folder Responsibilities
 - `backend/`: API, database schema, seed data, auth, tests, backend validation and services
@@ -44,12 +44,11 @@ Phase 1B: centralized backend plus professional React frontend.
 - Never report passing tests unless the commands were actually executed
 
 ## Phase Boundaries
-- Do not implement blockchain functionality
-- Do not install `ethers` or `web3`
-- Do not create Solidity contracts
-- Do not mention MetaMask in the application
-- Do not create fake blockchain data
-- Do not start Phase 2 work
+- Preserve the deployed Sepolia contract and real MetaMask integration
+- Do not deploy a replacement contract without explicit instruction
+- Do not create fake transaction hashes or simulated chain success
+- Keep the backend read-only with respect to blockchain signing
+- Never store private keys
 
 ## Security Requirements
 - Hash passwords with bcrypt
@@ -59,8 +58,8 @@ Phase 1B: centralized backend plus professional React frontend.
 - Keep secrets in environment variables and document safe defaults in `.env.example`
 
 ## UI Conventions
-- Preserve the centralized-system framing
-- Do not imply blockchain connectivity in the UI
+- Preserve clear separation between operational status and blockchain integrity
+- Do not imply that `CONFIRMED` automatically means `VERIFIED`
 - Prefer premium institutional styling with clear status semantics
 - Keep status terms aligned with backend enums
 
@@ -68,7 +67,7 @@ Phase 1B: centralized backend plus professional React frontend.
 - Workspace commands work cross-platform on Windows through npm scripts
 - Backend endpoints, migrations, seed data, validation, and tests are implemented
 - Frontend routes, auth flow, dashboard, assets, inspections, users, and public passport are implemented
-- Docs reflect the delivered Phase 1B architecture
+- Docs reflect the delivered Phase 2C architecture and demonstration workflow
 - Lint, tests, builds, migration, seed, and root verification commands have been run successfully
 
 ## Working Rules

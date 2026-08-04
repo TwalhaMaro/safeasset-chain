@@ -78,6 +78,45 @@ async function assertExpectedNetwork(transaction) {
   }
 }
 
+function assertExpectedContract(transaction) {
+  if (!transaction.to || transaction.to.toLowerCase() !== env.contractAddress.toLowerCase()) {
+    throw new AppError(
+      409,
+      "Transaction was not sent to the configured SafeAssetRegistry contract.",
+      "WRONG_CONTRACT_ADDRESS"
+    );
+  }
+}
+
+function assertSuccessfulReceipt(receipt) {
+  if (receipt.status !== 1) {
+    throw new AppError(409, "Transaction reverted on-chain.", "TRANSACTION_REVERTED");
+  }
+}
+
+function findAssetRegistrationEvent(parsedLogs, { assetCode, metadataHash }) {
+  return parsedLogs.find(
+    (log) =>
+      log.name === "AssetRegistered" &&
+      log.args.assetCode === assetCode &&
+      String(log.args.metadataHash).toLowerCase() === String(metadataHash).toLowerCase()
+  );
+}
+
+function findInspectionRecordedEvent(
+  parsedLogs,
+  { inspectionCode, assetCode, recordHash, condition }
+) {
+  return parsedLogs.find(
+    (log) =>
+      log.name === "InspectionRecorded" &&
+      log.args.inspectionCode === inspectionCode &&
+      log.args.assetCode === assetCode &&
+      String(log.args.recordHash).toLowerCase() === String(recordHash).toLowerCase() &&
+      log.args.condition === condition
+  );
+}
+
 function parseContractLogs(receipt) {
   const contract = getContract();
 
@@ -111,18 +150,9 @@ async function getTransactionArtifacts(transactionHash) {
   }
 
   await assertExpectedNetwork(transaction);
+  assertExpectedContract(transaction);
 
-  if (!transaction.to || transaction.to.toLowerCase() !== env.contractAddress.toLowerCase()) {
-    throw new AppError(
-      409,
-      "Transaction was not sent to the configured SafeAssetRegistry contract.",
-      "WRONG_CONTRACT_ADDRESS"
-    );
-  }
-
-  if (receipt.status !== 1) {
-    throw new AppError(409, "Transaction reverted on-chain.", "TRANSACTION_REVERTED");
-  }
+  assertSuccessfulReceipt(receipt);
 
   return {
     transaction,
@@ -133,12 +163,7 @@ async function getTransactionArtifacts(transactionHash) {
 
 async function verifyAssetRegistrationTransaction({ transactionHash, assetCode, metadataHash }) {
   const { transaction, receipt, parsedLogs } = await getTransactionArtifacts(transactionHash);
-  const matchedEvent = parsedLogs.find(
-    (log) =>
-      log.name === "AssetRegistered" &&
-      log.args.assetCode === assetCode &&
-      String(log.args.metadataHash).toLowerCase() === String(metadataHash).toLowerCase()
-  );
+  const matchedEvent = findAssetRegistrationEvent(parsedLogs, { assetCode, metadataHash });
 
   if (!matchedEvent) {
     throw new AppError(
@@ -166,14 +191,12 @@ async function verifyInspectionRecordingTransaction({
   condition
 }) {
   const { transaction, receipt, parsedLogs } = await getTransactionArtifacts(transactionHash);
-  const matchedEvent = parsedLogs.find(
-    (log) =>
-      log.name === "InspectionRecorded" &&
-      log.args.inspectionCode === inspectionCode &&
-      log.args.assetCode === assetCode &&
-      String(log.args.recordHash).toLowerCase() === String(recordHash).toLowerCase() &&
-      log.args.condition === condition
-  );
+  const matchedEvent = findInspectionRecordedEvent(parsedLogs, {
+    inspectionCode,
+    assetCode,
+    recordHash,
+    condition
+  });
 
   if (!matchedEvent) {
     throw new AppError(
@@ -273,5 +296,10 @@ module.exports = {
   readInspectionProof,
   verifyInspectionHash,
   isAuthorizedTechnicianOnChain,
-  getContractOwner
+  getContractOwner,
+  assertExpectedNetwork,
+  assertExpectedContract,
+  assertSuccessfulReceipt,
+  findAssetRegistrationEvent,
+  findInspectionRecordedEvent
 };

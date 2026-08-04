@@ -1,4 +1,7 @@
-const { prepareInspectionProof } = require("../utils/proofHashing");
+const {
+  prepareInspectionProof,
+  prepareInspectionProofForVersion
+} = require("../utils/proofHashing");
 
 test("prepareInspectionProof produces identical hashes for identical payloads", () => {
   const inspection = {
@@ -41,4 +44,19 @@ test("prepareInspectionProof changes the hash when a meaningful field changes", 
   );
 
   expect(modified.recordHash).not.toBe(baseline.recordHash);
+});
+
+test("unsupported historical canonical versions fail closed instead of using current rules", () => {
+  expect(() =>
+    prepareInspectionProofForVersion(
+      {
+        inspectionCode: "INSP-LEGACY-001",
+        technicianId: 2,
+        inspectionDate: "2026-08-01T09:00:00.000Z",
+        condition: "SAFE"
+      },
+      "FE-001",
+      "inspection-record-v0"
+    )
+  ).toThrow("Unsupported inspection canonical version: inspection-record-v0");
 });

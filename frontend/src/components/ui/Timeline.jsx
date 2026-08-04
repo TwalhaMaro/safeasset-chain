@@ -11,7 +11,10 @@ export function Timeline({ items }) {
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-extrabold text-app-ink">{item.inspectionCode || "Inspection"}</p>
-              <StatusBadge status={item.condition} />
+              <div className="flex flex-wrap gap-2">
+                <StatusBadge status={item.condition} />
+                {item.integrityStatus ? <StatusBadge status={item.integrityStatus} /> : null}
+              </div>
             </div>
             <p className="mt-1 text-sm text-app-muted">{formatDate(item.inspectionDate)}</p>
             {item.actionTaken && <p className="mt-2 text-sm leading-6 text-app-ink">{item.actionTaken}</p>}

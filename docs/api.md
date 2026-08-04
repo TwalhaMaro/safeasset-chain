@@ -143,8 +143,9 @@ This document describes the Phase 2B backend contract on August 3, 2026. Central
   - Auth: protected
 
 - `GET /inspections/:id/verification`
-  - Purpose: recompute the current local inspection hash and compare it to stored or on-chain proof data
+  - Purpose: recompute the current local inspection hash using its stored canonical version and compare it to the live Sepolia proof
   - Auth: protected
+  - Integrity status: `VERIFIED`, `TAMPERED`, `NOT_ANCHORED`, or `UNAVAILABLE`
 
 ### Public
 - `GET /public/assets/:assetCode`
@@ -163,12 +164,19 @@ This document describes the Phase 2B backend contract on August 3, 2026. Central
     - `description`
     - `latestInspection`
     - `recentInspections`
+    - `integrity`
   - Public inspection fields:
     - `inspectionCode`
     - `inspectionDate`
     - `condition`
     - `nextInspectionDate`
   - Must exclude internal notes, password data, activity logs, and internal-only audit details
+
+- `GET /public/inspections/:inspectionCode/verification`
+  - Purpose: return a safe, read-only integrity result for one inspection code
+  - Auth: public
+  - Returns: `inspectionCode`, `assetCode`, `localHash`, `blockchainHash`, `match`, `status`, `blockchainStatus`, `transactionHash`, `blockNumber`, `checkedAt`, and a non-sensitive failure reason when applicable
+  - Must not return notes, recommendations, actions, technician IDs, authentication data, or complete canonical payload contents
 
 ### Users
 - `GET /users`

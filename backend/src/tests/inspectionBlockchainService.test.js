@@ -172,10 +172,14 @@ test("getInspectionVerification reports tampering when the current database hash
       assetCodeSnapshot: inspection.asset.assetCode,
       canonicalVersion: originalProof.canonicalVersion,
       recordHash: originalProof.recordHash,
-      blockchainStatus: "CONFIRMED",
-      notes: "Tampered local value"
+      blockchainStatus: "CONFIRMED"
     }
   });
+  await prisma.$executeRawUnsafe(
+    'UPDATE "Inspection" SET "notes" = ? WHERE "id" = ?',
+    "Tampered local value",
+    inspection.id
+  );
 
   blockchainService.readInspectionProof.mockResolvedValueOnce({
     inspectionCode: inspection.inspectionCode,
@@ -479,4 +483,25 @@ test("asset RPC failure returns UNAVAILABLE without replacing a prior integrity 
 
   expect(verification.local.verificationStatus).toBe("UNAVAILABLE");
   expect(persistedAsset.verificationStatus).toBe("VERIFIED");
+});
+
+test("verification fails closed when an inspection uses an unsupported canonical version", async () => {
+  const inspection = await prisma.inspection.findUnique({
+    where: { inspectionCode: "INSP-FE-001" }
+  });
+
+  await prisma.inspection.update({
+    where: { id: inspection.id },
+    data: {
+      canonicalVersion: "inspection-record-v0",
+      verificationStatus: "VERIFIED"
+    }
+  });
+
+  const verification = await getInspectionVerification(inspection.id);
+  const persisted = await prisma.inspection.findUnique({ where: { id: inspection.id } });
+
+  expect(verification.status).toBe("UNAVAILABLE");
+  expect(verification.currentHash).toBeNull();
+  expect(persisted.verificationStatus).toBe("VERIFIED");
 });

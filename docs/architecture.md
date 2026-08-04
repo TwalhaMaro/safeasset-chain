@@ -1,7 +1,7 @@
 # SafeAsset Chain Architecture
 
 ## Scope
-Phase 2B keeps the completed centralized application intact and adds a real Sepolia proof layer. SQLite remains the source of complete asset and inspection data. Sepolia stores only immutable proof hashes and minimal verification metadata through the deployed `SafeAssetRegistry` contract.
+Phase 2C keeps the completed centralized application intact, uses the real Sepolia proof layer, and adds a demonstration-focused verification experience. SQLite remains the source of complete asset and inspection data. Sepolia stores only immutable proof hashes and minimal verification metadata through the deployed `SafeAssetRegistry` contract.
 
 ## Monorepo Layout
 ```text
@@ -15,11 +15,11 @@ safeasset-chain/
 `-- README.md
 ```
 
-## Current Repository State On August 3, 2026
+## Current Repository State On August 4, 2026
 - `backend/` supports centralized CRUD plus deterministic proof hashing and read-only Sepolia verification
 - `frontend/` remains a React + Vite app and now adds MetaMask-driven asset and inspection anchoring
 - `blockchain/` contains the contract source, ABI, and deployment notes for the deployed Sepolia contract
-- `docs/` reflects the hybrid Phase 2B architecture
+- `docs/` reflects the hybrid Phase 2C architecture and final demonstration workflow
 
 ## System Design
 - Express and SQLite remain the complete operational record system
@@ -50,6 +50,7 @@ safeasset-chain/
 4. MetaMask submits `recordInspection(...)` to the deployed contract.
 5. After confirmation, the frontend sends the real transaction hash to the backend.
 6. The backend verifies the receipt and `InspectionRecorded` event before marking the record `CONFIRMED`.
+7. A separate read-only verification recalculates the current SQLite hash and compares it with the contract proof before reporting `VERIFIED` or `TAMPERED`.
 
 ## Asset Anchoring Flow
 1. The backend generates a canonical asset-metadata payload and SHA-256 hash.

@@ -229,6 +229,26 @@ test("GET /api/public/assets/:assetCode returns the public asset passport", asyn
   expect(response.body.data.notes).toBeUndefined();
 });
 
+test("GET /api/public/inspections/:inspectionCode/verification returns a safe public result", async () => {
+  const response = await request(app).get(
+    "/api/public/inspections/INSP-FE-001/verification"
+  );
+
+  expect(response.statusCode).toBe(200);
+  expect(response.body.data).toEqual(
+    expect.objectContaining({
+      inspectionCode: "INSP-FE-001",
+      assetCode: "FE-001",
+      localHash: expect.stringMatching(/^0x[a-f0-9]{64}$/),
+      blockchainHash: null,
+      match: null,
+      status: "NOT_ANCHORED"
+    })
+  );
+  expect(response.body.data.notes).toBeUndefined();
+  expect(response.body.data.actionTaken).toBeUndefined();
+});
+
 test("GET /api/assets/:id returns 404 for unknown assets", async () => {
   const token = await loginAs("admin@safeasset.local", "AdminPass123!");
   const response = await request(app)

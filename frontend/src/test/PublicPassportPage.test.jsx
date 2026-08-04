@@ -1,10 +1,18 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { vi } from "vitest";
+import { beforeEach, vi } from "vitest";
 import { PublicPassportPage } from "@/pages/PublicPassportPage";
 
-vi.mock("@/api/public", () => ({
-  getPublicPassport: vi.fn().mockResolvedValue({
+const { getPublicPassport } = vi.hoisted(() => ({ getPublicPassport: vi.fn() }));
+
+vi.mock("@/api/public", () => ({ getPublicPassport }));
+
+const transactionHash = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const contractAddress = "0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c";
+const proofHash = "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+function passport(status, overrides = {}) {
+  return {
     assetCode: "FE-001",
     name: "Fire Extinguisher",
     category: "Safety",
@@ -12,12 +20,22 @@ vi.mock("@/api/public", () => ({
     department: "Facilities",
     status: "SAFE",
     integrity: {
-      status: "TAMPERED",
-      asset: {
-        status: "VERIFIED"
-      },
+      status,
+      asset: { status: "VERIFIED" },
       latestInspection: {
-        status: "TAMPERED"
+        status,
+        currentHash: proofHash,
+        onChainHash: status === "UNAVAILABLE" ? null : proofHash,
+        match: status === "VERIFIED" ? true : status === "TAMPERED" ? false : null,
+        blockchainStatus: "CONFIRMED",
+        transactionHash,
+        transactionUrl: `https://sepolia.etherscan.io/tx/${transactionHash}`,
+        blockNumber: 123,
+        checkedAt: "2026-08-04T09:00:00.000Z",
+        network: "Sepolia",
+        contractAddress,
+        contractUrl: `https://sepolia.etherscan.io/address/${contractAddress}`,
+        ...overrides
       }
     },
     latestInspection: {
@@ -34,10 +52,10 @@ vi.mock("@/api/public", () => ({
         condition: "SAFE"
       }
     ]
-  })
-}));
+  };
+}
 
-test("renders the public asset passport without authentication", async () => {
+function renderPage() {
   render(
     <MemoryRouter
       initialEntries={["/passport/FE-001"]}
@@ -48,15 +66,45 @@ test("renders the public asset passport without authentication", async () => {
       </Routes>
     </MemoryRouter>
   );
+}
 
-  expect(await screen.findByText(/institutional asset passport/i)).toBeInTheDocument();
+beforeEach(() => {
+  getPublicPassport.mockReset();
+});
+
+test("renders a verified public inspection report with chain references", async () => {
+  getPublicPassport.mockResolvedValue(passport("VERIFIED"));
+  renderPage();
+
+  expect(await screen.findByRole("heading", { name: "VERIFIED" })).toBeInTheDocument();
+  expect(screen.getByText(/matches the immutable proof stored on Sepolia/i)).toBeInTheDocument();
+  expect(screen.getByText(/^current database hash$/i)).toBeInTheDocument();
+  expect(screen.getByText(/^sepolia blockchain hash$/i)).toBeInTheDocument();
+  expect(screen.getByLabelText(/public passport QR code/i)).toBeInTheDocument();
+  expect(screen.getByText(/technical verification details/i)).toBeInTheDocument();
+});
+
+test("renders tampering without changing the operational SAFE status", async () => {
+  getPublicPassport.mockResolvedValue(
+    passport("TAMPERED", {
+      currentHash: "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      onChainHash: proofHash
+    })
+  );
+  renderPage();
+
+  expect(await screen.findByRole("heading", { name: "TAMPERING DETECTED" })).toBeInTheDocument();
+  expect(screen.getAllByText(/^safe$/i).length).toBeGreaterThan(0);
+  expect(screen.getByText(/no longer matches the immutable inspection proof/i)).toBeInTheDocument();
+});
+
+test("reports unavailable verification without labelling the record as tampered", async () => {
+  getPublicPassport.mockResolvedValue(passport("UNAVAILABLE"));
+  renderPage();
+
   expect(
-    screen.getAllByText(/operational records remain in the institution's equipment-management database/i).length
-  ).toBeGreaterThan(0);
-  expect(screen.getByText("Fire Extinguisher")).toBeInTheDocument();
-  expect(screen.getByText(/^operational status$/i)).toBeInTheDocument();
-  expect(screen.getByText(/^asset integrity status$/i)).toBeInTheDocument();
-  expect(screen.getByText(/^latest inspection integrity$/i)).toBeInTheDocument();
-  expect(screen.getAllByText(/^verified$/i).length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/tampering detected/i).length).toBeGreaterThan(0);
+    await screen.findByRole("heading", { name: "VERIFICATION TEMPORARILY UNAVAILABLE" })
+  ).toBeInTheDocument();
+  expect(screen.getByText(/could not be checked against Sepolia/i)).toBeInTheDocument();
+  expect(screen.queryByText(/tampering detected/i)).not.toBeInTheDocument();
 });

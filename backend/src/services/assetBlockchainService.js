@@ -18,15 +18,36 @@ function normalizeHash(value) {
 }
 
 async function runAssetVerificationCheck(asset, { persist = true } = {}) {
-  const currentProof = prepareAssetProofForVersion(
-    asset,
-    asset.canonicalVersion || ASSET_CANONICAL_VERSION
-  );
   const checkedAt = new Date();
+  let currentHash = null;
+
+  try {
+    currentHash = prepareAssetProofForVersion(
+      asset,
+      asset.canonicalVersion || ASSET_CANONICAL_VERSION
+    ).metadataHash;
+  } catch {
+    return {
+      assetId: asset.id,
+      assetCode: asset.assetCode,
+      currentHash: null,
+      onChainHash: null,
+      match: null,
+      activeMatch: null,
+      status: "UNAVAILABLE",
+      blockchainStatus: asset.blockchainStatus,
+      transactionHash: asset.transactionHash,
+      blockNumber: asset.blockNumber,
+      checkedAt,
+      onChain: null,
+      reason: "UNSUPPORTED_CANONICAL_VERSION"
+    };
+  }
+
   const baseResult = {
     assetId: asset.id,
     assetCode: asset.assetCode,
-    currentHash: currentProof.metadataHash,
+    currentHash,
     onChainHash: null,
     match: null,
     activeMatch: null,
@@ -55,7 +76,7 @@ async function runAssetVerificationCheck(asset, { persist = true } = {}) {
   let activeMatch = null;
 
   if (onChain?.exists) {
-    match = normalizeHash(onChain.metadataHash) === normalizeHash(currentProof.metadataHash);
+    match = normalizeHash(onChain.metadataHash) === normalizeHash(currentHash);
     activeMatch = onChain.isActive === (asset.status !== "DECOMMISSIONED");
     status = match && activeMatch ? "VERIFIED" : "TAMPERED";
   }

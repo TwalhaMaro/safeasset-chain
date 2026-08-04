@@ -53,6 +53,24 @@
     box-shadow: none;
     break-inside: avoid;
   }
+
+  .print-hidden {
+    display: none !important;
+  }
+
+  .verification-report {
+    border-color: #11212d !important;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  details {
+    display: block;
+  }
+
+  details > * {
+    display: block;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

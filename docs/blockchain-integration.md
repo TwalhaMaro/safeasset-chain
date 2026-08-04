@@ -49,9 +49,12 @@ Normalization rules:
 
 ## Verification Statuses
 - `NOT_CHECKED`: verification not yet run
+- `NOT_ANCHORED`: no valid proof exists on the deployed contract
 - `VERIFIED`: current local data matches the stored or on-chain proof
 - `TAMPERED`: current local data no longer matches the stored or on-chain proof
 - `UNAVAILABLE`: Sepolia verification could not be completed from the backend
+
+Transaction state and verification state are independent. A validated `CONFIRMED` receipt does not imply that the current SQLite record remains `VERIFIED`.
 
 ## Backend Verification Rules
 - receipt must exist
@@ -59,6 +62,8 @@ Normalization rules:
 - transaction chain ID must equal `11155111`
 - receipt status must be successful
 - expected contract event must be present with matching arguments
+- verification reads the immutable contract hash rather than trusting the original hash cached in SQLite
+- unsupported canonical versions fail closed as `UNAVAILABLE` instead of being rehashed with current rules
 
 ## Security Notes
 - MetaMask signs all write transactions

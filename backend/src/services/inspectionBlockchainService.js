@@ -52,9 +52,29 @@ function normalizeHash(value) {
 }
 
 async function runInspectionVerificationCheck(inspection, { persist = true } = {}) {
-  const currentProof = buildInspectionProof(inspection);
-  const currentHash = normalizeHash(currentProof.recordHash);
   const checkedAt = new Date();
+  let currentHash = null;
+
+  try {
+    currentHash = normalizeHash(buildInspectionProof(inspection).recordHash);
+  } catch (error) {
+    return {
+      inspectionId: inspection.id,
+      inspectionCode: inspection.inspectionCode,
+      currentHash: null,
+      onChainHash: null,
+      match: null,
+      status: "UNAVAILABLE",
+      blockchainStatus: inspection.blockchainStatus,
+      transactionHash: inspection.transactionHash,
+      blockNumber: inspection.blockNumber,
+      checkedAt,
+      reason: error.message.startsWith("Unsupported inspection canonical version:")
+        ? "UNSUPPORTED_CANONICAL_VERSION"
+        : "HASH_CALCULATION_FAILED"
+    };
+  }
+
   const baseResponse = {
     inspectionId: inspection.id,
     inspectionCode: inspection.inspectionCode,
@@ -257,7 +277,7 @@ async function retryInspectionBlockchainProof(id) {
 }
 
 async function getInspectionVerification(id) {
-  const inspection = await ensureInspectionPrepared(id);
+  const inspection = await loadInspection(id);
   const verification = await runInspectionVerificationCheck(inspection);
 
   return {
@@ -273,9 +293,38 @@ async function getInspectionVerification(id) {
   };
 }
 
+async function getPublicInspectionVerification(inspectionCode) {
+  const normalizedCode = String(inspectionCode).trim().toUpperCase();
+  const inspection = await prisma.inspection.findUnique({
+    where: { inspectionCode: normalizedCode },
+    include: { asset: true }
+  });
+
+  if (!inspection) {
+    throw new AppError(404, "Inspection not found.", "INSPECTION_NOT_FOUND");
+  }
+
+  const verification = await runInspectionVerificationCheck(inspection);
+
+  return {
+    inspectionCode: verification.inspectionCode,
+    assetCode: inspection.asset.assetCode,
+    localHash: verification.currentHash,
+    blockchainHash: verification.onChainHash,
+    match: verification.match,
+    status: verification.status,
+    blockchainStatus: verification.blockchainStatus,
+    transactionHash: verification.transactionHash,
+    blockNumber: verification.blockNumber,
+    checkedAt: verification.checkedAt,
+    reason: verification.reason || null
+  };
+}
+
 module.exports = {
   confirmInspectionBlockchainProof,
   retryInspectionBlockchainProof,
   getInspectionVerification,
+  getPublicInspectionVerification,
   runInspectionVerificationCheck
 };

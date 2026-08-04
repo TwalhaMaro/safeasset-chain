@@ -1,8 +1,32 @@
 const { prisma } = require("../lib/prisma");
+const { env } = require("../config/env");
 const { AppError } = require("../utils/appError");
 const { deriveAssetStatus } = require("../utils/assetStatus");
 const { runAssetVerificationCheck } = require("./assetBlockchainService");
 const { runInspectionVerificationCheck } = require("./inspectionBlockchainService");
+
+function explorerUrl(value, type) {
+  return value ? `${env.sepoliaExplorerBaseUrl}/${type}/${value}` : null;
+}
+
+function publicVerificationDetails(verification, contractAddress) {
+  return {
+    currentHash: verification.currentHash,
+    onChainHash: verification.onChainHash,
+    match: verification.match,
+    status: verification.status,
+    blockchainStatus: verification.blockchainStatus,
+    transactionHash: verification.transactionHash,
+    transactionUrl: explorerUrl(verification.transactionHash, "tx"),
+    blockNumber: verification.blockNumber,
+    checkedAt: verification.checkedAt,
+    network: "Sepolia",
+    chainId: env.expectedChainId,
+    contractAddress: contractAddress || env.contractAddress,
+    contractUrl: explorerUrl(contractAddress || env.contractAddress, "address"),
+    reason: verification.reason || null
+  };
+}
 
 async function getPublicAssetByCode(assetCode) {
   const normalizedCode = String(assetCode).toUpperCase();
@@ -82,8 +106,11 @@ async function getPublicAssetByCode(assetCode) {
     recentInspections,
     integrity: {
       status,
-      asset: assetIntegrity,
-      latestInspection: latestInspectionIntegrity
+      asset: publicVerificationDetails(assetIntegrity, asset.contractAddress),
+      latestInspection: publicVerificationDetails(
+        latestInspectionIntegrity,
+        latestInspection?.contractAddress
+      )
     }
   };
 }
