@@ -84,12 +84,12 @@ test("refreshing an asset proof replaces stale VERIFIED state with TAMPERED", as
   expect(await screen.findByText("Main Building Fire Extinguisher")).toBeInTheDocument();
   expect(await screen.findByText(/^verified$/i)).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: /refresh asset proof/i }));
+  fireEvent.click(screen.getByRole("button", { name: /verify asset/i }));
 
-  expect(await screen.findByText(/^tampered$/i)).toBeInTheDocument();
-  expect(screen.getByText(/current database asset metadata does not match/i)).toBeInTheDocument();
-  expect(screen.getAllByText(/^on-chain hash$/i).length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/^current database hash$/i).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText(/^tampering detected$/i)).length).toBeGreaterThan(0);
+  expect(screen.getByText(/asset details no longer match the immutable proof/i)).toBeInTheDocument();
+  expect(screen.getAllByText(/^on-chain proof$/i).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/^current record fingerprint$/i).length).toBeGreaterThan(0);
 });
 
 test("shows latest inspection tampering independently from a verified asset proof", async () => {
@@ -132,9 +132,9 @@ test("shows latest inspection tampering independently from a verified asset proo
     </MemoryRouter>
   );
 
-  expect(await screen.findByText(/^asset metadata proof$/i)).toBeInTheDocument();
-  expect(screen.getByText(/^latest inspection proof$/i)).toBeInTheDocument();
+  expect(await screen.findByText(/^asset integrity verification$/i)).toBeInTheDocument();
+  expect(screen.getByText(/^latest inspection integrity$/i)).toBeInTheDocument();
   expect(screen.getAllByText(/^verified$/i).length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/^tampered$/i).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/tampering detected/i).length).toBeGreaterThan(0);
   expect(screen.getByText(/inspection tampering detected/i)).toBeInTheDocument();
 });

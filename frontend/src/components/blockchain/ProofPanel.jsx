@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { getUserFacingErrorMessage } from "@/lib/api";
 import { formatAddress, formatDateTime, formatHash } from "@/lib/formatters";
 
 function Row({ label, value, href }) {
@@ -28,8 +29,8 @@ export function ProofPanel({
   proof,
   currentHash,
   actions,
-  storedHashLabel = "Stored hash",
-  currentHashLabel = "Current hash",
+  storedHashLabel = "On-chain proof",
+  currentHashLabel = "Current record fingerprint",
   warningTitle = "",
   warningDescription = ""
 }) {
@@ -46,22 +47,32 @@ export function ProofPanel({
         </div>
       </div>
 
-      <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Row label="Canonical version" value={proof?.canonicalVersion} />
-        <Row label={storedHashLabel} value={formatHash(proof?.hash)} />
-        {currentHash ? <Row label={currentHashLabel} value={formatHash(currentHash)} /> : null}
-        <Row label="Wallet" value={formatAddress(proof?.walletAddress)} />
-        <Row
-          label="Transaction"
-          value={proof?.transactionHash ? formatHash(proof.transactionHash) : "Not recorded"}
-          href={proof?.transactionUrl}
-        />
-        <Row label="Recorded on chain" value={formatDateTime(proof?.blockchainRecordedAt)} />
-      </div>
+      <details className="mt-5 rounded-2xl border border-app-line bg-app-surfaceMuted/50 p-4">
+        <summary className="cursor-pointer text-sm font-bold text-app-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-app-navy">
+          Verification details
+        </summary>
+        <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Row label={storedHashLabel} value={formatHash(proof?.hash)} />
+          {currentHash ? <Row label={currentHashLabel} value={formatHash(currentHash)} /> : null}
+          <Row label="Network" value={proof?.chainId ? `Sepolia (${proof.chainId})` : "Sepolia"} />
+          <Row label="Wallet" value={formatAddress(proof?.walletAddress)} />
+          <Row
+            label="Transaction"
+            value={proof?.transactionHash ? formatHash(proof.transactionHash) : "Not recorded"}
+            href={proof?.transactionUrl}
+          />
+          <Row label="Anchored" value={formatDateTime(proof?.blockchainRecordedAt)} />
+          <Row label="Canonical version" value={proof?.canonicalVersion} />
+        </div>
+      </details>
 
       {proof?.blockchainError ? (
         <div className="mt-5 rounded-2xl border border-app-red/20 bg-app-redSoft px-4 py-3 text-sm text-app-red">
-          {proof.blockchainError}
+          {getUserFacingErrorMessage(
+            proof.blockchainError,
+            null,
+            "The blockchain proof could not be completed."
+          )}
         </div>
       ) : null}
 

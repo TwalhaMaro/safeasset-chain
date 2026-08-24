@@ -12,7 +12,7 @@ export function NotFoundPage() {
         <p className="mt-6 text-xs font-black uppercase tracking-[0.18em] text-app-emerald">404</p>
         <h1 className="mt-3 text-3xl font-semibold text-app-ink">Page not found</h1>
         <p className="mt-3 text-sm leading-7 text-app-muted">
-          The requested page does not exist in this Phase 1 centralized application.
+          The requested page could not be found or may no longer be available.
         </p>
         <div className="mt-6">
           <Link to="/dashboard">

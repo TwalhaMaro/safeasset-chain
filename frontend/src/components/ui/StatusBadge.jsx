@@ -21,6 +21,12 @@ const statusStyles = {
   TECHNICIAN: { icon: null, className: "bg-slate-100 text-slate-700 ring-slate-200" }
 };
 
+const statusLabels = {
+  NOT_ANCHORED: "Not yet anchored",
+  TAMPERED: "Tampering detected",
+  UNAVAILABLE: "Verification unavailable"
+};
+
 export function StatusBadge({ status, className }) {
   const config = statusStyles[status] || statusStyles.DECOMMISSIONED;
   const Icon = config.icon;
@@ -34,7 +40,7 @@ export function StatusBadge({ status, className }) {
       )}
     >
       {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
-      {formatLabel(status)}
+      {statusLabels[status] || formatLabel(status)}
     </span>
   );
 }

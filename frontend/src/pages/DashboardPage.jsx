@@ -164,7 +164,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Centralized overview"
+        eyebrow="Equipment management"
         title="Operational safety dashboard"
         description="Monitor asset readiness, inspection throughput, and attention hotspots across the institution."
         actions={quickActions.map((action) => (
@@ -322,7 +322,7 @@ export function DashboardPage() {
             ) : (
               <EmptyState
                 title="No recent activity available"
-                description="No backend mutation records are available yet for this environment."
+                description="Activity will appear here after assets, inspections, or users are updated."
               />
             )}
           </div>

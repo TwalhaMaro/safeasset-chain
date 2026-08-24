@@ -1,108 +1,110 @@
 # SafeAsset Chain
 
-SafeAsset Chain is an equipment registration and inspection platform that combines efficient local operations with independent tamper evidence. React and Express manage complete records in SQLite; the deployed `SafeAssetRegistry` contract on Sepolia stores only immutable proof hashes and minimal public metadata.
+SafeAsset Chain is a full-stack equipment inspection platform with independently verifiable record integrity. It combines operational asset management in React, Express, Prisma, and SQLite with immutable proof anchoring on the Sepolia network.
 
-## Problem Statement
+The application keeps complete business records off-chain. Only deterministic hashes and minimal proof metadata are recorded by the deployed `SafeAssetRegistry` contract, allowing users to detect later changes without exposing inspection contents publicly.
 
-A conventional database can manage equipment effectively, but a privileged database user can alter historical inspections. Phase 1 demonstrates that centralized weakness. Phase 2 retains the operational system and adds an independent integrity layer: the application recalculates each record hash and compares it with the immutable hash recorded on Sepolia.
+## Overview
 
-Blockchain proves that a particular hash was recorded by a wallet at a particular time. It does not prove that the original inspection was truthful or that the physical equipment was actually inspected.
+Administrators manage equipment records, users, lifecycle states, and blockchain registration. Technicians record inspections and maintenance outcomes. Public asset passports expose approved operational information and a live integrity result without requiring authentication.
+
+## Key Features
+
+- Role-based administration and technician workflows
+- Equipment registration, lifecycle status, and inspection scheduling
+- Inspection history, dashboard metrics, QR codes, and public asset passports
+- MetaMask-signed asset and inspection proof transactions
+- Read-only backend validation of Sepolia receipts, events, and contract state
+- Mutation activity history for administrative oversight
+- Clear `VERIFIED`, `TAMPERED`, `NOT_ANCHORED`, and `UNAVAILABLE` integrity states
+- Safe local tooling for testing privileged database modification
 
 ## Architecture
 
-### Phase 1 baseline
+![SafeAsset Chain architecture](docs/diagrams/v2-blockchain-architecture.png)
 
-- React + Vite frontend
-- Express REST API with JWT authentication and role enforcement
-- Prisma with a local SQLite database
-- Full asset and inspection records stored centrally
-- No independent evidence if a privileged database user alters history
+- **Data boundary:** SQLite stores complete records; Sepolia stores hashes and minimal proof metadata
+- **Signing boundary:** MetaMask signs in the browser; the backend is read-only and never handles private keys
 
-### Phase 2 current system
+See [Architecture](docs/architecture.md) and [Blockchain Integration](docs/blockchain-integration.md) for the data and verification flows.
 
-- The complete Phase 1 application remains the operational system of record.
-- MetaMask signs real Sepolia transactions in the browser.
-- The backend calculates deterministic SHA-256 hashes and validates receipts, chain ID, contract address, and expected events through a read-only RPC provider.
-- The backend never signs a transaction and never stores a private key.
-- The public passport recalculates the latest inspection hash and compares it with the deployed contract.
+## How Integrity Verification Works
 
-Deployed contract:
+1. Complete operational records remain in the application database.
+2. The backend generates a deterministic fingerprint from an approved record projection.
+3. MetaMask anchors that fingerprint to the deployed contract on Sepolia.
+4. Verification recalculates the fingerprint from the current record.
+5. A mismatch produces an integrity alert without changing the equipment's operational status.
 
-- Network: Sepolia
-- Chain ID: `11155111`
-- Address: `0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c`
-- Deployment transaction: `0x84786097bc98c3a2dbb41eb96837a9c202bfb8271eaa37778cda5da7ff555d9d`
-- ABI: `blockchain/abi/SafeAssetRegistry.abi.json`
+## Technology Stack
 
-## Storage Boundaries
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, Vite, Tailwind CSS, React Router, Axios, Recharts, React Hook Form, Vitest |
+| Backend | Node.js, Express, Prisma, SQLite, JWT, Zod, Jest, Supertest |
+| Blockchain | Solidity, Ethers.js, MetaMask, Ethereum Sepolia |
 
-Stored in SQLite:
+## Repository Structure
 
-- complete asset metadata
-- complete inspection contents
-- users and roles
-- operational status and scheduling
-- transaction references and cached verification outcomes
+```text
+safeasset-chain/
+|-- backend/       API, Prisma schema, seed data, scripts, and backend tests
+|-- blockchain/    SafeAssetRegistry source, ABI, and contract operations guides
+|-- docs/          Architecture, API, database, environment, and deployment references
+|-- frontend/      React application, UI components, routes, and frontend tests
+|-- AGENTS.md      Engineering constraints and verification requirements
+|-- package.json   Workspace orchestration
+`-- README.md
+```
 
-Stored on Sepolia:
+## Blockchain Configuration
 
-- asset code, metadata hash, timestamp, registrar, and active state
-- inspection code, asset code, record hash, condition, timestamp, and technician wallet
+| Property | Value |
+| --- | --- |
+| Network | Sepolia |
+| Chain ID | `11155111` |
+| Contract | `0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c` |
+| Deployment transaction | `0x84786097bc98c3a2dbb41eb96837a9c202bfb8271eaa37778cda5da7ff555d9d` |
+| ABI | `blockchain/abi/SafeAssetRegistry.abi.json` |
 
-Never store confidential inspection contents or private keys on-chain.
+The configured contract is already deployed. Do not deploy a replacement for normal application use.
 
-## Smart Contract
-
-`blockchain/contracts/SafeAssetRegistry.sol` is self-contained for Remix. The owner can register and decommission assets and manage technician authorization. Authorized technicians can record immutable inspection proofs. Public callers can read proofs and compare candidate hashes without a transaction.
-
-See `blockchain/remix-deployment-guide.md` for compilation and deployment instructions. The application is already configured for the deployed address above; do not deploy a replacement for normal project use.
-
-## Installation
-
-Requirements:
+## Prerequisites
 
 - Node.js 20 or newer
-- npm
-- MetaMask for blockchain writes
+- npm 10 or newer
+- MetaMask for blockchain write operations
 - Sepolia test ETH for transaction fees
-- a read-only Sepolia RPC URL
+- A read-only Sepolia RPC endpoint
 
-Install all workspace dependencies:
+## Installation
 
 ```bash
 npm install
 npx prisma generate --schema backend/prisma/schema.prisma
 ```
 
-## Configuration
+## Environment Configuration
 
-Create `backend/.env` from `backend/.env.example`:
+Copy the environment templates:
 
-```env
-PORT=4000
-DATABASE_URL="file:./dev.db"
-JWT_SECRET="replace-with-a-local-secret"
-CORS_ORIGIN="http://localhost:5173,http://localhost:3000"
-SEPOLIA_RPC_URL="https://your-read-only-sepolia-rpc"
-CONTRACT_ADDRESS="0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c"
-EXPECTED_CHAIN_ID=11155111
-SEPOLIA_EXPLORER_BASE_URL="https://sepolia.etherscan.io"
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 ```
 
-Create `frontend/.env` from `frontend/.env.example`:
+On Windows PowerShell:
 
-```env
-VITE_API_BASE_URL="http://localhost:4000/api"
-VITE_CONTRACT_ADDRESS="0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c"
-VITE_CHAIN_ID=11155111
-VITE_BLOCKCHAIN_ENABLED=true
+```powershell
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env
 ```
 
-Never put a private key in either environment file.
+Set a strong, unique `JWT_SECRET` and provide `SEPOLIA_RPC_URL` in `backend/.env`. Never place a private key in any environment file. See [Environment Setup](docs/environment.md) for all values.
 
-## Database
+## Database Setup
 
-Apply the Prisma schema and seed the local database:
+Apply the Prisma schema and load local development data:
 
 ```bash
 npm run db:migrate
@@ -111,7 +113,7 @@ npm run db:seed
 
 ## Running Locally
 
-Use two terminals:
+Start the backend and frontend in separate terminals:
 
 ```bash
 npm run dev:backend
@@ -122,64 +124,57 @@ npm run dev:frontend
 ```
 
 - Application: `http://localhost:5173`
-- API health: `http://localhost:4000/api/health`
-- Example public passport: `http://localhost:5173/passport/FE-001`
+- API health check: `http://localhost:4000/api/health`
+- Sample public passport: `http://localhost:5173/passport/FE-001`
 
-If port `4000` is already in use, stop the earlier backend process with `Ctrl+C` instead of launching a second copy.
+If port `4000` is already in use, stop the existing backend process with `Ctrl+C` before starting another instance.
 
-## Demo Accounts
+## Local Accounts
 
-- Administrator: `admin@safeasset.local` / `AdminPass123!`
-- Technician: `technician@safeasset.local` / `TechPass123!`
+The seed command creates development-only accounts:
 
-These credentials are demonstration data only.
+| Role | Email | Password |
+| --- | --- | --- |
+| Administrator | `admin@safeasset.local` | `AdminPass123!` |
+| Technician | `technician@safeasset.local` | `TechPass123!` |
 
-## Sepolia Demonstration
+Replace these credentials before using the application outside a controlled local environment.
 
-1. Unlock MetaMask and select Sepolia.
-2. Log in as administrator and register an asset locally.
-3. Anchor the asset with the deployed `SafeAssetRegistry` contract.
-4. Ensure the technician wallet is stored locally and authorized on-chain.
-5. Log in as technician and record an inspection.
-6. Submit its proof through MetaMask and wait for confirmation.
-7. Refresh verification and confirm that the current database hash equals the Sepolia hash.
-8. Open the public passport and show the transaction and contract references.
+## Integrity Verification
 
-The owner wallet used for initial testing is documented in `docs/sepolia-deployment.md`. No private key is stored in this repository.
+1. Register an asset as an administrator.
+2. Connect MetaMask on Sepolia and anchor the asset proof.
+3. Ensure the technician wallet is stored locally and authorized by the contract owner.
+4. Record an inspection as the technician and approve the proof transaction in MetaMask.
+5. Wait for receipt validation, then verify the inspection or open its public passport.
 
-## Tamper Demonstration
+`CONFIRMED` means a transaction receipt passed validation. `VERIFIED` is a separate result: the current record fingerprint matches the immutable on-chain proof.
 
-The utility directly changes one operational inspection value in local SQLite. It never updates the blockchain or local proof-reference fields, is not an HTTP endpoint, and is not linked in the application.
+## Local Integrity Testing
 
-Interactive use:
-
-```bash
-npm run demo:tamper -- INSP-20260804074914-SJ0E6Z
-```
-
-Preselect a field and replacement:
+`backend/scripts/tamper-inspection.js` is an explicit local-only utility that changes a selected SQLite inspection field outside the API. It is not imported by the server, exposed as an endpoint, linked in the UI, or run automatically.
 
 ```bash
-npm run demo:tamper -- INSP-20260804074914-SJ0E6Z notes "Changed directly in SQLite"
+npm run integrity:tamper -- INSP-FE-001
 ```
 
-The script displays the old and new values and requires typing `TAMPER`. Refresh the inspection verification or public passport afterward. The application should show `TAMPERING DETECTED` and different current-database and Sepolia hashes.
-
-## Demonstration Reset
+Optionally provide a field and replacement value:
 
 ```bash
-npm run demo:reset
+npm run integrity:tamper -- INSP-FE-001 notes "Changed directly in SQLite"
 ```
 
-Type `RESET` when prompted. For deliberate non-interactive local use:
+The utility shows the original and replacement values and requires typing `TAMPER`. Refresh integrity verification afterward to confirm that the application reports a mismatch.
+
+Reset and reseed only the configured local SQLite database with:
 
 ```bash
-npm run demo:reset -- --yes
+npm run integrity:reset
 ```
 
-Reset deletes and reseeds only the configured local SQLite database. It cannot delete Sepolia records. New seeded inspection codes do not correspond to old on-chain proofs, and duplicate on-chain identifiers cannot be reused; create and anchor a new demonstration inspection when repeating the Sepolia flow.
+Type `RESET` when prompted. This command cannot remove or change Sepolia records, so previously anchored identifiers cannot be reused.
 
-## Testing
+## Quality Gates
 
 ```bash
 npm run lint
@@ -188,53 +183,43 @@ npm run build
 npm run verify
 ```
 
-Database commands:
+Backend tests cover authentication, authorization, assets, inspections, public data, and blockchain receipt validation. Frontend tests cover protected navigation, operational states, forms, public passports, and integrity-state rendering.
 
-```bash
-npm run db:migrate
-npm run db:seed
-```
+## Security Model
 
-## Verification States
+- Passwords are hashed with bcrypt and protected routes require JWT authentication.
+- Administrative and technician permissions are enforced by the API and smart contract.
+- Private keys are never stored or processed by the application.
+- Blockchain records are public; confidential inspection contents remain off-chain.
+- Verification detects a mismatch but cannot prove that the original real-world inspection was truthful.
+- SQLite is appropriate for local and single-node use; production deployments should use managed secrets, HTTPS, centralized logging, and a server-grade database.
 
-- `VERIFIED`: current canonical SQLite hash exactly matches the Sepolia proof.
-- `TAMPERED`: the current hash differs from the immutable proof.
-- `NOT_ANCHORED`: no valid on-chain proof exists for that identifier.
-- `UNAVAILABLE`: the RPC read or canonical reconstruction could not be completed; this is not labelled as tampering.
+## Known Limitations
 
-`CONFIRMED` describes a validated transaction receipt. It never automatically means the current database record is `VERIFIED`.
-
-## Security Limitations
-
-- Public blockchain data and wallet addresses are visible to everyone.
-- Blockchain cannot validate real-world truth or inspector honesty.
-- A compromised frontend could present misleading information; transaction details should remain independently inspectable.
-- JWT and local development credentials must be replaced for production.
-- SQLite is suitable for this demonstration, not a high-concurrency production deployment.
-- RPC availability affects live verification, so unavailable checks fail closed without asserting tampering.
-- The owner account is a single administrative authority in the current contract.
+- Integrity verification depends on Sepolia RPC availability.
+- The contract owner is a single administrative authority.
+- SQLite is not intended for high-concurrency, multi-node deployment.
+- Blockchain proofs detect record changes but cannot establish the truthfulness of the original inspection.
 
 ## Future Improvements
 
-- production identity and secret management
-- multisignature or role-based contract administration
-- transaction lifecycle persistence before mining
-- stronger observability and RPC failover
-- database migration to a production server database
-- automated Solidity tests and contract verification on Etherscan
-- selective disclosure for sensitive inspection information
+- Managed identity, secret storage, HTTPS, and centralized observability
+- A server-grade relational database for multi-user production workloads
+- Multisignature or role-based contract administration
+- RPC failover and expanded transaction lifecycle monitoring
+- Automated Solidity tests and public source verification
 
 ## Documentation
 
-- `docs/final-demo-script.md`: five-to-seven-minute presentation sequence
-- `docs/architecture.md`: system boundaries and proof flows
-- `docs/api.md`: REST API contract
-- `docs/blockchain-integration.md`: canonical hashing and verification rules
-- `docs/environment.md`: environment configuration
-- `docs/sepolia-deployment.md`: deployed contract reference
-- `docs/phase-comparison.md`: Phase 1 and Phase 2 comparison
-- `blockchain/remix-deployment-guide.md`: Remix workflow
+- [Architecture](docs/architecture.md)
+- [API Contract](docs/api.md)
+- [Database Model](docs/database.md)
+- [Environment Setup](docs/environment.md)
+- [Blockchain Integration](docs/blockchain-integration.md)
+- [Sepolia Deployment](docs/sepolia-deployment.md)
+- [Smart Contract Guide](blockchain/README.md)
+- [Historical Architecture Comparison](docs/phase-comparison.md)
 
-## Current Status
+## License
 
-Phase 2C is demonstration-ready: centralized operations are preserved, real MetaMask and Sepolia integration remains active, and verification distinguishes verified, tampered, unavailable, and missing-proof states.
+No open-source license has been assigned. All rights are reserved unless the repository owner adds a license file.

@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatches } from "react-router-dom";
 import {
-  Bell,
   Boxes,
   ChevronDown,
   ClipboardCheck,
@@ -20,6 +19,8 @@ import { useAuth } from "@/providers/AuthProvider";
 import { useBlockchain } from "@/providers/BlockchainProvider";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
+import { useToast } from "@/providers/ToastProvider";
+import { getErrorMessage } from "@/lib/api";
 
 const icons = {
   dashboard: LayoutDashboard,
@@ -69,9 +70,9 @@ function SidebarContent({ onNavigate }) {
           <ShieldCheck className="h-6 w-6" />
         </span>
         <div>
-          <p className="font-black tracking-tight text-white">SafeAsset</p>
+          <p className="font-black tracking-tight text-white">SafeAsset Chain</p>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">
-            Safety register
+            Equipment integrity
           </p>
         </div>
       </div>
@@ -105,6 +106,7 @@ export function AppShell() {
   const [profileOpen, setProfileOpen] = useState(false);
   const { user, logout } = useAuth();
   const wallet = useBlockchain();
+  const toast = useToast();
   const location = useLocation();
   const matches = useMatches();
   const pageName =
@@ -124,6 +126,14 @@ export function AppShell() {
         })),
     [matches]
   );
+
+  async function handleConnectWallet() {
+    try {
+      await wallet.connectWallet();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Wallet connection could not be completed."));
+    }
+  }
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[272px_1fr]">
@@ -169,11 +179,6 @@ export function AppShell() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <Button variant="ghost" className="relative px-3" aria-label="Notifications">
-              <Bell className="h-5 w-5" />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-app-amber" />
-            </Button>
-
             <div className="relative">
               <button
                 type="button"
@@ -244,7 +249,7 @@ export function AppShell() {
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.16em] text-app-emerald">
-                  Central records with Sepolia proof
+                  Integrity verification
                 </p>
                 <p className="mt-1 text-sm text-app-muted">{publicSystemNotice}</p>
               </div>
@@ -258,7 +263,7 @@ export function AppShell() {
                   <Button
                     variant="secondary"
                     isLoading={wallet.isConnecting}
-                    onClick={wallet.connectWallet}
+                    onClick={handleConnectWallet}
                   >
                     {wallet.account ? formatAddress(wallet.account) : "Connect Wallet"}
                   </Button>

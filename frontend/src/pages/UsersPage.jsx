@@ -340,7 +340,7 @@ export function UsersPage() {
       <PageHeader
         eyebrow="Administration"
         title="User management"
-        description="Provision, review, and activate or deactivate user accounts through the backend administration endpoints."
+        description="Provision accounts, manage access, and maintain approved wallet assignments."
         actions={
           <Button variant="secondary" onClick={() => setModalOpen(true)}>
             <Plus className="h-4 w-4" /> Add user
@@ -366,7 +366,7 @@ export function UsersPage() {
       <Modal
         open={modalOpen}
         title="Create user"
-        description="Create an administrative or technician account directly in the centralized backend."
+        description="Create an administrator or technician account for this workspace."
         onClose={() => setModalOpen(false)}
       >
         <form className="grid gap-4 md:grid-cols-2" onSubmit={handleSubmit(onSubmit)}>

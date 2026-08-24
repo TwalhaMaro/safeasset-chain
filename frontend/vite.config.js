@@ -16,6 +16,17 @@ export default defineConfig({
       allow: [path.resolve(__dirname, "..")]
     }
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "react-vendor": ["react", "react-dom", "react-router-dom"],
+          "blockchain-vendor": ["ethers"],
+          "http-vendor": ["axios"]
+        }
+      }
+    }
+  },
   test: {
     globals: true,
     environment: "jsdom",

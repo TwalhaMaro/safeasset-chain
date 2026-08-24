@@ -1,6 +1,7 @@
 {
   "name": "frontend",
   "version": "1.0.0",
+  "description": "SafeAsset Chain equipment operations and integrity verification interface.",
   "private": true,
   "type": "module",
   "scripts": {

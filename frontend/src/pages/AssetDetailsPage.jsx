@@ -307,16 +307,16 @@ export function AssetDetailsPage() {
           </div>
 
           <ProofPanel
-            title="Asset metadata proof"
-            description="The full asset record remains in SQLite. This section shows the Sepolia proof status for the current asset metadata snapshot."
+            title="Asset integrity verification"
+            description="Verify the current asset details against their immutable blockchain proof."
             proof={assetProof}
             currentHash={state.blockchainStatus?.local?.currentMetadataHash}
-            storedHashLabel="On-chain hash"
-            currentHashLabel="Current database hash"
-            warningTitle={assetIntegrityTampered ? "TAMPERING DETECTED" : ""}
+            storedHashLabel="On-chain proof"
+            currentHashLabel="Current record fingerprint"
+            warningTitle={assetIntegrityTampered ? "Tampering detected" : ""}
             warningDescription={
               assetIntegrityTampered
-                ? "The current database asset metadata does not match the immutable proof stored on Sepolia."
+                ? "The current asset details no longer match the immutable proof recorded on Sepolia. Review the record before relying on it."
                 : ""
             }
             actions={
@@ -330,7 +330,7 @@ export function AssetDetailsPage() {
                     isLoading={isVerifying}
                     onClick={handleRefreshVerification}
                   >
-                    <RefreshCw className="h-4 w-4" /> Refresh asset proof
+                    <RefreshCw className="h-4 w-4" /> Verify asset
                   </Button>
                 </>
               ) : null
@@ -339,16 +339,16 @@ export function AssetDetailsPage() {
 
           {latestInspection && latestInspectionProof ? (
             <ProofPanel
-              title="Latest inspection proof"
-              description={`Sepolia integrity comparison for ${latestInspection.inspectionCode}. This proof is independent from the asset metadata proof above.`}
+              title="Latest inspection integrity"
+              description={`Verify ${latestInspection.inspectionCode} against its immutable blockchain proof.`}
               proof={latestInspectionProof}
               currentHash={state.latestInspectionVerification?.currentHash}
-              storedHashLabel="On-chain hash"
-              currentHashLabel="Current database hash"
-              warningTitle={latestInspectionTampered ? "INSPECTION TAMPERING DETECTED" : ""}
+              storedHashLabel="On-chain proof"
+              currentHashLabel="Current record fingerprint"
+              warningTitle={latestInspectionTampered ? "Inspection tampering detected" : ""}
               warningDescription={
                 latestInspectionTampered
-                  ? "The latest inspection currently stored in SQLite does not match its immutable proof on Sepolia."
+                  ? "The latest inspection no longer matches its immutable proof on Sepolia. Review the record before relying on it."
                   : ""
               }
               actions={
@@ -358,7 +358,7 @@ export function AssetDetailsPage() {
                     isLoading={isVerifyingInspection}
                     onClick={handleRefreshInspectionVerification}
                   >
-                    <RefreshCw className="h-4 w-4" /> Refresh inspection proof
+                    <RefreshCw className="h-4 w-4" /> Verify inspection
                   </Button>
                 ) : null
               }
@@ -433,8 +433,8 @@ export function AssetDetailsPage() {
 
       <TransactionProgressModal
         open={progress.open}
-        title="Sepolia asset proof"
-        description="This workflow prepares the local metadata hash, requests a MetaMask signature, and then verifies the confirmed receipt through the backend."
+        title="Asset integrity proof"
+        description="Approve the MetaMask request to record this asset proof on Sepolia."
         stepLabel={progress.stepLabel || "Waiting to begin."}
         transactionHash={progress.transactionHash}
         error={progress.error}

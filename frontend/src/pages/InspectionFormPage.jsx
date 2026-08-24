@@ -193,7 +193,7 @@ export function InspectionFormPage() {
       <PageHeader
         eyebrow="Inspection workflow"
         title={`Record inspection for ${asset.name}`}
-        description="Create a new inspection record against the centralized asset register."
+        description="Record the equipment condition, completed actions, and required follow-up."
       />
 
       <section className="panel p-6">
@@ -301,8 +301,8 @@ export function InspectionFormPage() {
 
       <TransactionProgressModal
         open={progress.open}
-        title="Sepolia inspection proof"
-        description="The local inspection has been created. This step anchors the canonical SHA-256 proof to the deployed SafeAssetRegistry contract."
+        title="Inspection integrity proof"
+        description="Approve the MetaMask request to anchor this inspection on the Sepolia network."
         stepLabel={progress.stepLabel || "Waiting to begin."}
         transactionHash={progress.transactionHash}
         error={progress.error}

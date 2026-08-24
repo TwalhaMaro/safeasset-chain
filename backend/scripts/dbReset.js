@@ -41,10 +41,10 @@ function ask(question) {
 
 async function main() {
   if (!String(env.databaseUrl).startsWith("file:")) {
-    throw new Error("demo:reset is restricted to a local SQLite DATABASE_URL beginning with file:.");
+    throw new Error("Database reset is restricted to a local SQLite DATABASE_URL beginning with file:.");
   }
 
-  console.log("SafeAsset Chain local demonstration reset");
+  console.log("SafeAsset Chain local database reset");
   console.log("WARNING: This permanently deletes and reseeds the configured local SQLite database.");
   console.log("Sepolia records are immutable and will not be deleted or modified.");
   console.log("Reseeded inspection codes will differ from proofs already recorded on Sepolia.");
@@ -62,14 +62,14 @@ async function main() {
   runPrisma(["db", "seed"]);
 
   console.log("");
-  console.log("Local demonstration database reset and reseeded successfully.");
-  console.log("Use the newly generated inspection codes for any repeated Sepolia demonstration.");
+  console.log("Local development database reset and reseeded successfully.");
+  console.log("Use newly generated identifiers for subsequent Sepolia integrity tests.");
   console.log("Existing on-chain proofs remain available but cannot be removed or reused.");
 }
 
 if (require.main === module) {
   main().catch((error) => {
-    console.error("Demonstration reset failed:", error.message);
+    console.error("Local database reset failed:", error.message);
     process.exitCode = 1;
   });
 }

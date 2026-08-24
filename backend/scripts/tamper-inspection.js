@@ -1,7 +1,8 @@
+
 /*
- * Controlled local demonstration utility. This script deliberately bypasses
- * the application API to show that SQLite records can be changed while their
- * immutable Sepolia proofs remain unchanged. Never expose it through HTTP.
+ * LOCAL INTEGRITY TESTING ONLY.
+ * This script bypasses the API and directly changes a configured SQLite database.
+ * It is never imported by the HTTP application and must not run automatically.
  */
 const readline = require("readline");
 const { prisma } = require("../src/lib/prisma");
@@ -75,8 +76,8 @@ function normalizeOptionalText(value) {
 }
 
 function printUsage() {
-  console.log("Usage: npm run demo:tamper -- <inspection-code> [field] [replacement]");
-  console.log("Example: npm run demo:tamper -- INSP-20260804074914-SJ0E6Z notes \"Changed locally\"");
+  console.log("Usage: npm run integrity:tamper -- <inspection-code> [field] [replacement]");
+  console.log("Example: npm run integrity:tamper -- INSP-FE-001 notes \"Changed locally\"");
   console.log(`Fields: ${selectableFields.join(", ")}`);
 }
 
@@ -113,8 +114,8 @@ async function main() {
   const fieldArg = process.argv[3];
   const replacementArg = process.argv.length > 4 ? process.argv.slice(4).join(" ") : undefined;
 
-  console.log("SafeAsset Chain controlled tamper demonstration");
-  console.log("WARNING: Educational local-demo only. This directly modifies SQLite.");
+  console.log("SafeAsset Chain local integrity test");
+  console.log("WARNING: Local development only. This directly modifies SQLite outside the API.");
   console.log("The Sepolia proof and all local blockchain reference fields remain unchanged.");
   console.log("");
 
@@ -130,7 +131,7 @@ async function main() {
   });
 
   if (!inspection) {
-    throw new Error(`Inspection ${inspectionCode} was not found in the local demo database.`);
+    throw new Error(`Inspection ${inspectionCode} was not found in the configured local database.`);
   }
 
   const prompter = createPrompter();
@@ -192,7 +193,7 @@ async function main() {
 if (require.main === module) {
   main()
     .catch((error) => {
-      console.error("Tamper demonstration failed:", error.message);
+      console.error("Local integrity test failed:", error.message);
       process.exitCode = 1;
     })
     .finally(async () => {

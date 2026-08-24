@@ -16,7 +16,7 @@ export const verificationStatuses = [
 export const defaultPageSize = 10;
 export const dashboardAssetSampleSize = 100;
 export const publicSystemNotice =
-  "Operational records remain in the institution's equipment-management database. When enabled, immutable proof hashes are anchored on Sepolia.";
+  "Inspection integrity is independently verifiable through blockchain-backed proofs.";
 export const sepoliaChainId = Number(import.meta.env.VITE_CHAIN_ID || 11155111);
 export const contractAddress =
   import.meta.env.VITE_CONTRACT_ADDRESS || "0x755b738920e20d1140e1d3ea2f7dcb7b5c2f997c";

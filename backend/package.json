@@ -1,6 +1,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
+  "description": "SafeAsset Chain REST API and read-only blockchain verification service.",
   "private": true,
   "type": "commonjs",
   "scripts": {
@@ -12,6 +13,8 @@
     "db:migrate": "set RUST_LOG=schema_engine=trace&& set PRISMA_SCHEMA_ENGINE_LOG=stdout&& prisma db push --skip-generate",
     "db:seed": "prisma db seed",
     "db:reset": "set RUST_LOG=schema_engine=trace&& set PRISMA_SCHEMA_ENGINE_LOG=stdout&& prisma db push --force-reset --skip-generate && prisma db seed",
+    "integrity:reset": "node ./scripts/dbReset.js",
+    "integrity:tamper": "node ./scripts/tamper-inspection.js",
     "demo:reset": "node ./scripts/dbReset.js",
     "demo:tamper": "node ./scripts/tamper-inspection.js"
   },

@@ -3,7 +3,7 @@ const { PrismaClient } = require("@prisma/client");
 
 const prisma = new PrismaClient();
 
-async function seedDemoData(prismaClient = prisma) {
+async function seedDevelopmentData(prismaClient = prisma) {
   const adminPasswordHash = await bcrypt.hash("AdminPass123!", 10);
   const technicianPasswordHash = await bcrypt.hash("TechPass123!", 10);
 
@@ -160,21 +160,21 @@ async function seedDemoData(prismaClient = prisma) {
         action: "SEED_ASSETS",
         entityType: "Asset",
         entityId: assets.map((asset) => asset.id).join(","),
-        description: "Seeded centralized Phase 1 demonstration assets."
+        description: "Seeded development asset records."
       },
       {
         userId: technician.id,
         action: "SEED_INSPECTIONS",
         entityType: "Inspection",
         entityId: inspectionRows.map((row) => row.inspectionCode).join(","),
-        description: "Seeded demo inspection history."
+        description: "Seeded development inspection history."
       }
     ]
   });
 }
 
 if (require.main === module) {
-  seedDemoData()
+  seedDevelopmentData()
     .then(async () => {
       console.log("Seed data inserted successfully.");
       await prisma.$disconnect();
@@ -187,5 +187,5 @@ if (require.main === module) {
 }
 
 module.exports = {
-  seedDemoData
+  seedDevelopmentData
 };

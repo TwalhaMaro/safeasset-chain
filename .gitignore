@@ -1,10 +1,21 @@
 node_modules/
 dist/
+docs/
 coverage/
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
+.eslintcache
+*.swp
+*.swo
+*.tmp
 .env
 .env.local
+AGENTS.md
+.env.*
+!.env.example
+!**/.env.example
 *.log
 backend/test.db
 backend/test.db-journal
@@ -13,3 +24,5 @@ backend/prisma/dev.db-journal
 frontend/dist/
 *.db
 *.db-journal
+*.db-shm
+*.db-wal

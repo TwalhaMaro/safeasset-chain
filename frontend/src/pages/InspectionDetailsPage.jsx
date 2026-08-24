@@ -207,26 +207,26 @@ export function InspectionDetailsPage() {
       </div>
 
       <ProofPanel
-        title="Blockchain proof"
-        description="This proof compares the canonical inspection hash stored in SQLite with the proof recorded on the deployed SafeAssetRegistry contract."
+        title="Integrity verification"
+        description="Verify this inspection against its immutable blockchain proof."
         proof={{
           ...inspection.blockchain,
           hash: effectiveOnChainHash || inspection.blockchain.hash,
           verificationStatus: effectiveVerificationStatus
         }}
         currentHash={state.verification?.currentHash}
-        storedHashLabel="On-chain hash"
-        currentHashLabel="Current database hash"
-        warningTitle={tamperingDetected ? "TAMPERING DETECTED" : ""}
+        storedHashLabel="On-chain proof"
+        currentHashLabel="Current record fingerprint"
+        warningTitle={tamperingDetected ? "Tampering detected" : ""}
         warningDescription={
           tamperingDetected
-            ? "The current database inspection record does not match the immutable proof stored on Sepolia."
+            ? "This inspection no longer matches the immutable proof recorded on Sepolia. Review the record before relying on it."
             : ""
         }
         actions={
           <>
             <Button variant="secondary" onClick={handleVerify}>
-              Refresh verification
+              Verify record
             </Button>
             {blockchainEnabled && inspection.blockchain.status !== "CONFIRMED" ? (
               <Button onClick={handleRetryAnchoring}>Retry Sepolia anchoring</Button>
@@ -237,8 +237,8 @@ export function InspectionDetailsPage() {
 
       <TransactionProgressModal
         open={progress.open}
-        title="Sepolia inspection proof"
-        description="This resubmits the stored local proof to MetaMask and waits for independent backend verification of the mined transaction."
+        title="Inspection integrity proof"
+        description="Approve the MetaMask request to record this inspection proof on Sepolia."
         stepLabel={progress.stepLabel || "Waiting to begin."}
         transactionHash={progress.transactionHash}
         error={progress.error}

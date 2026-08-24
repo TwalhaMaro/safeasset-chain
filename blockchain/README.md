@@ -1,11 +1,7 @@
-# SafeAsset Chain Blockchain Phase 2A
+# SafeAsset Chain Smart Contract
 
 ## Scope
-This directory contains the isolated smart-contract deliverables for Phase 2A only.
-
-It does not connect the React frontend or Express backend to the blockchain yet.
-Phase 1 remains the active centralized application, and the blockchain work here is
-intended for contract development, Remix testing, and manual Sepolia deployment.
+This directory contains the deployed smart contract source, ABI, security notes, and manual validation resources used by the SafeAsset Chain application.
 
 ## Contract Purpose
 `SafeAssetRegistry.sol` stores immutable proof records for:
@@ -32,9 +28,9 @@ Full asset and inspection payloads remain off-chain in SQLite. The contract stor
 
 ## Files
 - `contracts/SafeAssetRegistry.sol`: self-contained Solidity contract
-- `abi/SafeAssetRegistry.abi.json`: ABI for the final Phase 2A contract
+- `abi/SafeAssetRegistry.abi.json`: ABI for the deployed contract
 - `remix-deployment-guide.md`: step-by-step Remix and Sepolia guide
-- `manual-test-checklist.md`: manual validation checklist for practical testing
+- `manual-test-checklist.md`: manual contract validation checklist
 
 ## Contract Design
 The contract uses a simple self-contained owner model instead of external imports.
@@ -100,10 +96,10 @@ string for human-readable reads and events.
   - The contract proves that a specific hash was recorded by a specific wallet at a specific time.
     It does not prove that the off-chain inspection was honest or factually correct.
 
-## Notes For Phase 2 Integration
-When the application is later integrated, the backend should:
+## Application Integration
+The integrated application:
 
-- compute deterministic off-chain record hashes
-- send only the required proof data on-chain
-- retain full business data in SQLite
-- treat on-chain proofs as integrity anchors, not replacements for operational storage
+- computes deterministic off-chain record hashes
+- sends only the required proof data on-chain through MetaMask
+- retains full business data in SQLite
+- treats on-chain proofs as integrity anchors, not replacements for operational storage

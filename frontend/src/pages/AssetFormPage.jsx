@@ -156,7 +156,7 @@ export function AssetFormPage({ mode }) {
       <PageHeader
         eyebrow={mode === "edit" ? "Asset maintenance" : "New record"}
         title={title}
-        description="Capture the operational and location data required for centralized safety management."
+        description="Capture the operational and location details required for equipment management."
         actions={
           <Button variant="secondary" onClick={() => navigate("/assets")}>
             Back to assets

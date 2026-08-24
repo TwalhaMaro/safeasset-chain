@@ -57,7 +57,7 @@ export function LoginPage() {
             </div>
             <div>
               <p className="text-sm font-black uppercase tracking-[0.16em] text-emerald-300">
-                SafeAsset
+                SafeAsset Chain
               </p>
               <h1 className="mt-2 text-4xl font-semibold tracking-tight">
                 Institutional safety operations
@@ -65,15 +65,15 @@ export function LoginPage() {
             </div>
           </div>
           <p className="mt-8 text-lg leading-8 text-slate-300">
-            Track assets, manage inspection workflows, and publish controlled public
-            equipment records from a centralized institutional safety database.
+            Manage equipment, coordinate inspections, and verify record integrity from
+            one secure institutional workspace.
           </p>
         </div>
         <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
-          <p className="text-sm font-semibold text-white">Phase 1 centralized demo</p>
+          <p className="text-sm font-semibold text-white">Equipment integrity, clearly verified</p>
           <p className="mt-2 text-sm leading-7 text-slate-300">
-            This workspace uses the verified backend for authentication, dashboard
-            metrics, inspection history, and public asset passports.
+            Maintain inspection history, monitor equipment condition, and publish
+            trusted asset passports with independent proof verification.
           </p>
         </div>
       </section>

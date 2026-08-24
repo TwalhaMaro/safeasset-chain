@@ -7,7 +7,6 @@ import {
   Clock3,
   Copy,
   ExternalLink,
-  FileSearch,
   Printer,
   ShieldAlert,
   ShieldCheck,
@@ -24,30 +23,31 @@ import { publicSystemNotice } from "@/lib/constants";
 
 const verificationStates = {
   VERIFIED: {
-    title: "VERIFIED",
-    description: "The local inspection record matches the immutable proof stored on Sepolia.",
+    title: "Record integrity verified",
+    description: "The current inspection record matches its immutable blockchain proof.",
     icon: CheckCircle2,
     className: "border-emerald-300 bg-emerald-50 text-emerald-950",
     iconClassName: "bg-app-emerald text-white"
   },
   TAMPERED: {
-    title: "TAMPERING DETECTED",
+    title: "Integrity alert",
     description:
-      "The current database record no longer matches the immutable inspection proof recorded on Sepolia.",
+      "The current inspection record does not match its previously recorded blockchain proof.",
     icon: ShieldAlert,
     className: "border-red-300 bg-red-50 text-red-950",
     iconClassName: "bg-app-red text-white"
   },
   UNAVAILABLE: {
-    title: "VERIFICATION TEMPORARILY UNAVAILABLE",
-    description: "The record could not be checked against Sepolia at this time.",
+    title: "Verification temporarily unavailable",
+    description:
+      "The blockchain verification service could not be reached. Operational information remains available.",
     icon: WifiOff,
     className: "border-amber-300 bg-amber-50 text-amber-950",
     iconClassName: "bg-amber-600 text-white"
   },
   NOT_ANCHORED: {
-    title: "NOT YET ANCHORED",
-    description: "No immutable Sepolia proof is available for this inspection yet.",
+    title: "No blockchain proof available",
+    description: "This record has not yet been anchored for independent integrity verification.",
     icon: Clock3,
     className: "border-slate-300 bg-slate-50 text-slate-900",
     iconClassName: "bg-slate-600 text-white"
@@ -134,41 +134,21 @@ function VerificationReport({ inspection, verification, assetCode }) {
         </button>
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <HashCard label="Current database hash" value={verification?.currentHash} />
-        <HashCard label="Sepolia blockchain hash" value={verification?.onChainHash} />
-      </div>
-
-      <ol className="mt-6 grid gap-3 md:grid-cols-3" aria-label="Verification timeline">
-        <li className="rounded-2xl bg-white/65 p-4">
-          <FileSearch className="h-5 w-5" aria-hidden="true" />
-          <p className="mt-3 text-sm font-black">1. Local record recalculated</p>
-          <p className="mt-1 text-xs leading-5 opacity-75">Canonical inspection data was hashed again.</p>
-        </li>
-        <li className="rounded-2xl bg-white/65 p-4">
-          <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-          <p className="mt-3 text-sm font-black">2. Sepolia proof read</p>
-          <p className="mt-1 text-xs leading-5 opacity-75">
-            {status === "UNAVAILABLE" ? "The network read could not be completed." : "The immutable proof was requested from the registry."}
-          </p>
-        </li>
-        <li className="rounded-2xl bg-white/65 p-4">
-          <Icon className="h-5 w-5" aria-hidden="true" />
-          <p className="mt-3 text-sm font-black">3. Integrity result</p>
-          <p className="mt-1 text-xs leading-5 opacity-75">Checked {formatDateTime(verification?.checkedAt)}.</p>
-        </li>
-      </ol>
-
       <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_auto]">
         <details className="rounded-2xl border border-current/15 bg-white/70 p-4">
           <summary className="cursor-pointer text-sm font-black focus:outline-none focus-visible:ring-2 focus-visible:ring-current">
-            Technical verification details
+            Verification details
           </summary>
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <HashCard label="Current record fingerprint" value={verification?.currentHash} />
+            <HashCard label="On-chain proof" value={verification?.onChainHash} />
+          </div>
           <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
             <div><dt className="font-bold opacity-70">Inspection</dt><dd className="mt-1 break-all">{inspection?.inspectionCode || "Not available"}</dd></div>
             <div><dt className="font-bold opacity-70">Network</dt><dd className="mt-1">{verification?.network || "Sepolia"}</dd></div>
             <div><dt className="font-bold opacity-70">Transaction status</dt><dd className="mt-1">{verification?.blockchainStatus || "NOT_ANCHORED"}</dd></div>
             <div><dt className="font-bold opacity-70">Block number</dt><dd className="mt-1">{verification?.blockNumber ?? "Not recorded"}</dd></div>
+            <div><dt className="font-bold opacity-70">Verified</dt><dd className="mt-1">{formatDateTime(verification?.checkedAt)}</dd></div>
             <div>
               <dt className="font-bold opacity-70">Transaction reference</dt>
               <dd className="mt-1">
@@ -203,7 +183,7 @@ export function PublicPassportPage() {
   const [state, setState] = useState({ loading: true, error: "", asset: null });
 
   useEffect(() => {
-    document.title = `Passport ${assetCode} | SafeAsset`;
+    document.title = `Passport ${assetCode} | SafeAsset Chain`;
   }, [assetCode]);
 
   useEffect(() => {
@@ -235,9 +215,8 @@ export function PublicPassportPage() {
 
   const { asset } = state;
   const inspectionHistory = asset.recentInspections?.length ? asset.recentInspections : asset.latestInspection ? [asset.latestInspection] : [];
-  const assetIntegrity = asset.integrity?.asset || asset.integrity;
   const inspectionIntegrity = asset.integrity?.latestInspection || null;
-  const assetIntegrityStatus = assetIntegrity?.status || "NOT_ANCHORED";
+  const overallIntegrityStatus = asset.integrity?.status || "NOT_ANCHORED";
   const inspectionIntegrityStatus = inspectionIntegrity?.status || "NOT_ANCHORED";
 
   return (
@@ -247,19 +226,16 @@ export function PublicPassportPage() {
           <div>
             <div className="flex items-center gap-3">
               <span className="grid h-12 w-12 place-items-center rounded-3xl bg-app-emerald"><ShieldCheck className="h-6 w-6" /></span>
-              <div><p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-300">Institutional asset passport</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">{asset.name}</h1></div>
+              <div><p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-300">SafeAsset Chain / Asset Passport</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">{asset.name}</h1></div>
             </div>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-300">{publicSystemNotice}</p>
           </div>
           <div className="flex flex-wrap gap-4">
-            <div><p className="mb-2 text-[0.65rem] font-black uppercase tracking-[0.14em] text-slate-300">Operational</p><StatusBadge status={asset.status} className="bg-white text-app-navy" /></div>
-            <div><p className="mb-2 text-[0.65rem] font-black uppercase tracking-[0.14em] text-slate-300">Asset proof</p><StatusBadge status={assetIntegrityStatus} className="bg-white text-app-navy" /></div>
-            {asset.latestInspection ? <div><p className="mb-2 text-[0.65rem] font-black uppercase tracking-[0.14em] text-slate-300">Latest inspection</p><StatusBadge status={inspectionIntegrityStatus} className="bg-white text-app-navy" /></div> : null}
+            <div><p className="mb-2 text-[0.65rem] font-black uppercase tracking-[0.14em] text-slate-300">Equipment status</p><StatusBadge status={asset.status} className="bg-white text-app-navy" /></div>
+            <div><p className="mb-2 text-[0.65rem] font-black uppercase tracking-[0.14em] text-slate-300">Record integrity</p><StatusBadge status={overallIntegrityStatus} className="bg-white text-app-navy" /></div>
           </div>
         </div>
       </section>
-
-      <VerificationReport inspection={asset.latestInspection} verification={inspectionIntegrity} assetCode={asset.assetCode} />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <PublicField label="Asset code" value={asset.assetCode} />
@@ -273,11 +249,13 @@ export function PublicPassportPage() {
         <PublicField label="Next inspection date" value={formatDate(asset.latestInspection?.nextInspectionDate)} />
       </div>
 
-      <section className="panel p-6"><h2 className="text-xl font-semibold text-app-ink">What verification means</h2><p className="mt-3 text-sm leading-7 text-app-muted">SafeAsset recalculates the current SQLite inspection record using its original canonical format, reads the immutable proof from the deployed SafeAssetRegistry on Sepolia, and compares the two hashes. A match proves that the database record has not changed since that proof was recorded; it does not prove that the original real-world inspection was truthful.</p></section>
+      <VerificationReport inspection={asset.latestInspection} verification={inspectionIntegrity} assetCode={asset.assetCode} />
+
+      <section className="panel p-6"><h2 className="text-xl font-semibold text-app-ink">About integrity verification</h2><p className="mt-3 text-sm leading-7 text-app-muted">SafeAsset Chain compares the current inspection with its independently recorded proof. A verified result confirms that the record has not changed since anchoring; it does not certify the accuracy of the original physical inspection.</p></section>
 
       <section className="panel p-6"><h2 className="text-xl font-semibold text-app-ink">Approved public description</h2><p className="mt-3 text-sm leading-7 text-app-muted">{asset.description || "No public description has been provided for this asset."}</p></section>
 
-      <section className="panel p-6"><h2 className="text-xl font-semibold text-app-ink">Inspection timeline</h2><div className="mt-5">{inspectionHistory.length ? <Timeline items={inspectionHistory.map((item, index) => ({ id: `${item.inspectionCode}-${index}`, ...item, integrityStatus: index === 0 ? inspectionIntegrityStatus : null }))} /> : <EmptyState title="No public inspection history available" description="This asset currently has no public inspection history entries." />}</div></section>
+      <section className="panel p-6"><h2 className="text-xl font-semibold text-app-ink">Recent inspection history</h2><div className="mt-5">{inspectionHistory.length ? <Timeline items={inspectionHistory.map((item, index) => ({ id: `${item.inspectionCode}-${index}`, ...item, integrityStatus: index === 0 ? inspectionIntegrityStatus : null }))} /> : <EmptyState title="No inspection history available" description="No public inspection records are available for this asset." />}</div></section>
     </main>
   );
 }

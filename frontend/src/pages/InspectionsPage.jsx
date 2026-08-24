@@ -162,7 +162,7 @@ export function InspectionsPage() {
       <PageHeader
         eyebrow="Inspection history"
         title="Inspection records and follow-up"
-        description="Filter the centralized inspection ledger by condition, date range, and assigned technician."
+        description="Filter inspection history by condition, date range, and assigned technician."
       />
 
       <div className="panel grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-5">

@@ -76,12 +76,12 @@ test("renders a verified public inspection report with chain references", async 
   getPublicPassport.mockResolvedValue(passport("VERIFIED"));
   renderPage();
 
-  expect(await screen.findByRole("heading", { name: "VERIFIED" })).toBeInTheDocument();
-  expect(screen.getByText(/matches the immutable proof stored on Sepolia/i)).toBeInTheDocument();
-  expect(screen.getByText(/^current database hash$/i)).toBeInTheDocument();
-  expect(screen.getByText(/^sepolia blockchain hash$/i)).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /record integrity verified/i })).toBeInTheDocument();
+  expect(screen.getByText(/matches its immutable blockchain proof/i)).toBeInTheDocument();
+  expect(screen.getByText(/^current record fingerprint$/i)).toBeInTheDocument();
+  expect(screen.getByText(/^on-chain proof$/i)).toBeInTheDocument();
   expect(screen.getByLabelText(/public passport QR code/i)).toBeInTheDocument();
-  expect(screen.getByText(/technical verification details/i)).toBeInTheDocument();
+  expect(screen.getByText(/^verification details$/i)).toBeInTheDocument();
 });
 
 test("renders tampering without changing the operational SAFE status", async () => {
@@ -93,9 +93,9 @@ test("renders tampering without changing the operational SAFE status", async () 
   );
   renderPage();
 
-  expect(await screen.findByRole("heading", { name: "TAMPERING DETECTED" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /integrity alert/i })).toBeInTheDocument();
   expect(screen.getAllByText(/^safe$/i).length).toBeGreaterThan(0);
-  expect(screen.getByText(/no longer matches the immutable inspection proof/i)).toBeInTheDocument();
+  expect(screen.getByText(/does not match its previously recorded blockchain proof/i)).toBeInTheDocument();
 });
 
 test("reports unavailable verification without labelling the record as tampered", async () => {
@@ -103,8 +103,8 @@ test("reports unavailable verification without labelling the record as tampered"
   renderPage();
 
   expect(
-    await screen.findByRole("heading", { name: "VERIFICATION TEMPORARILY UNAVAILABLE" })
+    await screen.findByRole("heading", { name: /verification temporarily unavailable/i })
   ).toBeInTheDocument();
-  expect(screen.getByText(/could not be checked against Sepolia/i)).toBeInTheDocument();
+  expect(screen.getByText(/verification service could not be reached/i)).toBeInTheDocument();
   expect(screen.queryByText(/tampering detected/i)).not.toBeInTheDocument();
 });
